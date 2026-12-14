@@ -1,0 +1,2086 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Luyện tập phép chia — Cô Lê Thu - THQT.PH1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Baloo+2:wght@600;700;800&family=Mali:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #173A30;
+    --dim: #3F5C52;
+    --white: #FFFFFF;
+    --cyan: #2D8CFF; --gold: #FFB400; --purple: #9B5DE5;
+    --ok: #1F9D55; --bad: #E53935;
+    --text: #173A30;
+    --glass: rgba(255, 251, 239, .97);
+    --line: #CFE3B8;
+    --board: #2A5E45;
+    --r: 22px;
+    --cell: 56px;
+    --font: "Nunito", "Segoe UI", system-ui, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: var(--font);
+    color: var(--ink);
+    background:
+      radial-gradient(rgba(255, 255, 255, .12) 1.2px, transparent 1.6px) 0 0 / 22px 22px,
+      radial-gradient(circle at 92% 86%, rgba(255, 255, 255, .06) 0 80px, transparent 81px),
+      linear-gradient(135deg, #1D4A3E 0%, #2A6150 55%, #347A63 100%);
+    background-attachment: fixed;
+    overflow: hidden;
+    font-size: clamp(14px, 1.15vw + 4px, 19px);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; transition: transform .15s ease, background .2s, box-shadow .2s; }
+  button:active:not(:disabled) { transform: scale(.96); }
+  button:focus-visible, input:focus-visible { outline: 3px solid #FF7A1A; outline-offset: 2px; }
+  .hidden { display: none !important; }
+
+  /* ===== KHUNG CHÍNH: vừa 1 màn hình, tối ưu diện tích bảng chia ===== */
+  .app {
+    height: 100vh; height: 100dvh;
+    display: grid; grid-template-rows: auto 1fr;
+    gap: 8px; padding: 10px;
+  }
+  .panel {
+    background: var(--glass); border: 3px solid #FFE08A; border-radius: var(--r);
+    box-shadow: 0 6px 0 rgba(0, 0, 0, .18), 0 12px 26px rgba(0, 0, 0, .28);
+    min-height: 0; min-width: 0;
+  }
+
+  /* Thanh trên cùng gọn gàng */
+  .topbar { display: flex; align-items: center; gap: 8px; padding: 5px 12px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-right: auto; }
+  .brand h1 {
+    font-size: 1.25em; font-weight: 900; letter-spacing: .4px;
+    background: linear-gradient(90deg, #1D4A3E, #2F7A5E, #E0821E);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .brand .author { font-family: "Baloo 2", var(--font); color: var(--ink); font-weight: 800; font-size: .92em; }
+  .seg { display: inline-flex; background: #E7F5D8; border-radius: 14px; padding: 3px; gap: 3px; }
+  .seg button {
+    min-height: 40px; padding: 0 12px; border: 0; border-radius: 11px;
+    background: transparent; font-weight: 900; color: var(--dim);
+  }
+  .seg button:hover:not([aria-pressed="true"]) { background: rgba(45, 140, 255, .12); }
+  .seg button[aria-pressed="true"] { background: linear-gradient(135deg, #4DB8FF, #2D7DFF); color: #fff; box-shadow: 0 3px 0 #1F5FC4; }
+  .seg.grade button[aria-pressed="true"].g4 { background: linear-gradient(135deg, #B58CFF, #9B5DE5); color: #fff; box-shadow: 0 3px 0 #6E3BB8; }
+  .seg.grade button[aria-pressed="true"].g5 { background: linear-gradient(135deg, #FFC94D, #FF9F1C); color: #3A2300; box-shadow: 0 3px 0 #C56E00; }
+  .icon-btn {
+    min-width: 42px; min-height: 40px; padding: 0 11px; border-radius: 12px;
+    border: 2.5px solid var(--line); background: var(--white); font-weight: 900; color: var(--ink);
+    box-shadow: 0 3px 0 #9ED4F5;
+  }
+  .icon-btn:hover { background: #EAF6FF; }
+  #btnRules {
+    background: #FFD23F; color: var(--ink); font-weight: 900;
+    border: 0; box-shadow: 0 4px 0 #E0A500, 0 6px 12px rgba(30, 47, 90, .18);
+  }
+  #btnRules:hover { background: #FFE066; }
+
+  /* Thân: cột chọn đề thu gọn + vùng bảng chia mở rộng tối đa */
+  .main { display: grid; grid-template-columns: clamp(210px, 19vw, 255px) 1fr; gap: 8px; min-height: 0; }
+
+  /* ===== CỘT CHỌN ĐỀ ===== */
+  .setup { padding: 8px; display: flex; flex-direction: column; gap: 7px; overflow: auto; }
+  .sec-title { font-size: .8em; font-weight: 900; color: var(--ink); letter-spacing: .3px; margin-bottom: 3px; }
+  .seg.grade { display: flex; width: 100%; }
+  .seg.grade button { flex: 1; }
+  .types { display: grid; grid-template-columns: 1fr; gap: 5px; }
+  .type-btn {
+    min-height: 41px; padding: 5px 9px; border-radius: 12px; text-align: left;
+    border: 2px solid #A7D96B; background: #2A6150; font-weight: 800; font-size: .86em;
+    color: #FFF8E7; display: flex; align-items: center; gap: 6px; box-shadow: 0 3px 0 rgba(0, 0, 0, .28);
+  }
+  .type-btn:hover { background: #347A63; border-color: #FFD23F; }
+  .type-btn .mark { font-size: .8em; color: #FFD23F; }
+  .type-btn[aria-pressed="true"] { border-color: #FFFFFF; background: #FFD23F; color: #1D2A1F; box-shadow: 0 3px 0 #C98A00; }
+  .type-btn[aria-pressed="true"] .mark { color: #1D2A1F; }
+  .btn {
+    min-height: 40px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--line); font-weight: 900;
+    background: var(--white); color: var(--ink); box-shadow: 0 3px 0 #9ED4F5;
+  }
+  .btn:active:not(:disabled) { box-shadow: 0 1px 0 #9ED4F5; transform: translateY(2px) scale(.98); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.gold { background: linear-gradient(135deg, #FFD23F, #FFB400); border-color: #FFB400; color: #3A2300; box-shadow: 0 3px 0 #C98A00; }
+  .btn.cyan { background: linear-gradient(135deg, #4DB8FF, #2D7DFF); border-color: #2D7DFF; color: #fff; box-shadow: 0 3px 0 #1F5FC4; }
+  .btn.green { background: linear-gradient(135deg, #6FDC8C, #2BB673); border-color: #2BB673; color: #fff; box-shadow: 0 3px 0 #1E8A55; }
+  .btn.wide { width: 100%; }
+  .own-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 5px; align-items: center; }
+  .own-row input, .name-input {
+    min-height: 40px; width: 100%; border-radius: 11px; border: 2px solid #7CC8FF;
+    background: var(--white); padding: 0 8px; font-weight: 800; font-size: .96em; color: var(--ink);
+  }
+  .own-row input:focus, .name-input:focus { border-color: #2D8CFF; box-shadow: 0 0 0 3px rgba(45, 140, 255, .22); outline: none; }
+  .own-row span { font-weight: 900; font-size: 1.2em; color: #FF7A1A; }
+  .own-actions { margin-top: 5px; }
+  .error-alert { color: #B3261E; background: #FFE5E0; border: 2px solid #FF8A7A; border-radius: 10px; padding: 5px 8px; font-size: .82em; font-weight: 800; margin-top: 5px; }
+  .name-input { font-size: .88em; font-weight: 800; background: #FFF7D6; border-color: #FFB400; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .stat { background: #FFF7D6; border: 2px solid #FFE08A; border-radius: 12px; padding: 5px 6px; text-align: center; line-height: 1.2; }
+  .stat b { font-size: 1.15em; color: #FF7A1A; margin-right: 3px; }
+  .stat small { font-size: .72em; color: var(--dim); font-weight: 800; }
+  .setup .spacer { flex: 1; }
+  .only-compact { display: none; }
+
+  /* ===== VÙNG BẢNG ===== */
+  .stage { display: grid; grid-template-rows: auto 1fr auto auto; min-height: 0; overflow: hidden; }
+  .stage-head { display: flex; align-items: center; gap: 7px; padding: 6px 10px 4px; flex-wrap: wrap; }
+  .eq-tag { font-weight: 900; font-size: 1.12em; color: var(--ink); padding: 3px 14px; border-radius: 999px; border: 2.5px solid #FFB400; background: #FFF3C4; }
+  .pill { font-size: .78em; font-weight: 900; padding: 3px 10px; border-radius: 999px; background: #E0F2FF; border: 2px solid #7CC8FF; color: #1E4F8A; white-space: nowrap; }
+  .pill.try { background: #FFF0C2; border-color: #FFB400; color: #8A5A00; }
+  .head-actions { margin-left: auto; display: flex; gap: 5px; }
+  .head-actions .icon-btn { font-size: .84em; min-height: 36px; }
+  .progress { height: 7px; background: #DDEFFF; border-radius: 99px; overflow: hidden; margin: 0 10px; }
+  .progress > div { height: 100%; width: 0; background: linear-gradient(90deg, #4DD4A0, #4DB8FF, #FFB400); transition: width .3s; }
+
+  /* Bảng xanh phấn trắng viền vàng nắng */
+  .board {
+    margin: 5px 10px; border-radius: 18px; background: var(--board);
+    border: 6px solid #FFD23F;
+    box-shadow: inset 0 0 0 2.5px rgba(255, 255, 255, .28), inset 0 0 36px rgba(0, 0, 0, .25), 0 6px 14px rgba(0, 0, 0, .25);
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    min-height: 0; overflow: hidden; position: relative; padding: 6px 8px;
+  }
+  .board.side { flex-direction: row; }
+  .board.below { flex-direction: column; gap: 8px; }
+  .board-corner-badge {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    width: clamp(46px, 7vmin, 66px);
+    height: clamp(46px, 7vmin, 66px);
+    border-radius: 50%;
+    opacity: 0.36;
+    pointer-events: none;
+    user-select: none;
+    z-index: 0;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .25);
+  }
+  .board-corner-badge svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 50%;
+  }
+  .board-watermark {
+    position: absolute;
+    top: 0;
+    left: 0;
+    font-family: 'Mali', 'Segoe Print', 'Bradley Hand', cursive, sans-serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: clamp(20px, 4vmin, 42px);
+    color: rgba(255, 248, 231, 0.18);
+    letter-spacing: 1px;
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+    z-index: 0;
+    transform-origin: center center;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+    will-change: transform, opacity;
+  }
+  .division-grid { position: relative; z-index: 1; }
+  .head-wrap { display: flex; flex-direction: column; }
+
+  /* Khung NHÁP: xếp cạnh/dưới lưới chia theo flex để không bao giờ đè lên phép chia */
+  .scratch {
+    position: relative; display: none; z-index: 2; flex-shrink: 0;
+    background: rgba(23, 58, 48, 0.92); border: 2px dashed #FFD23F; border-radius: 14px;
+    padding: .35em .65em .45em; font-weight: 800; color: #FFF8E7; line-height: 1.15;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .32); max-width: 100%;
+  }
+  .scratch.show { display: block; }
+  .board.below .scratch.show { display: flex; align-items: center; gap: .7em; }
+  .sc-head { display: flex; align-items: center; justify-content: space-between; gap: .4em; margin-bottom: .28em; }
+  .board.below .sc-head { flex-direction: column; margin-bottom: 0; }
+  .sc-title { font-size: .48em; color: #FFD23F; text-transform: uppercase; letter-spacing: .4px; white-space: nowrap; }
+  .sc-dir-btn {
+    font-size: .42em; padding: .15em .42em; border-radius: 6px;
+    border: 1.5px solid #FFD23F; background: rgba(255, 210, 63, .18);
+    color: #FFF8E7; font-weight: 800; white-space: nowrap;
+  }
+  .sc-dir-btn:hover { background: rgba(255, 210, 63, .32); }
+  .sc-mul { font-size: .58em; color: #FFD23F; margin-bottom: .32em; white-space: nowrap; display: flex; align-items: center; gap: .12em; }
+  .sc-sub { display: flex; align-items: center; gap: .28em; font-family: "Courier New", monospace; }
+  .sc-sub .op { font-size: .95em; color: #FFB347; }
+  .sc-nums { display: flex; flex-direction: column; align-items: flex-end; }
+  .sc-drow { display: inline-flex; justify-content: flex-end; gap: .06em; }
+  .sc-drow.b { border-bottom: 3px solid #FFF8E7; padding-bottom: .08em; margin-bottom: .12em; color: #FFF8E7; }
+  .sc-drow.res { color: #8BE9A8; }
+  .sc-dcell {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 1.05em; height: 1.24em; text-align: center; font-variant-numeric: tabular-nums;
+  }
+  .sc-rem-row { position: relative; display: inline-flex; align-items: center; justify-content: flex-end; }
+  .sc-rem-lbl {
+    position: absolute; left: calc(100% + .35em); top: 50%; transform: translateY(-50%);
+    font-family: var(--font); font-size: .52em; font-weight: 800; color: #8CC8FF; letter-spacing: 0; white-space: nowrap;
+  }
+  .sc-qbox {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: calc(var(--rem-cols, 1) * 1.11em - .06em); height: 1.24em; padding: 0;
+    border-radius: 7px; border: 2px dashed var(--cyan);
+    background: rgba(140, 200, 255, .22); color: #FFF8E7;
+    font-family: var(--font); font-weight: 900; font-size: .88em;
+    letter-spacing: 0; animation: glowC 1.5s infinite;
+  }
+  .sc-sub { padding-right: 3.1em; }
+  .sc-inbox {
+    width: 3.1em; height: 1.35em; border-radius: 7px;
+    border: 2px dashed #FF7A1A; background: rgba(255, 210, 63, .22);
+    color: #fff; text-align: center; font-family: "Courier New", monospace;
+    font-weight: 900; font-size: 1em; padding: 0 4px; margin-left: 2px;
+    caret-color: #fff; animation: glowG 1.5s infinite;
+  }
+  .sc-inbox:focus { border-style: solid; outline: none; }
+  .sc-inbox.rtl-mode { text-align: right; letter-spacing: .08em; }
+  .sc-inbox.ltr-mode { text-align: left; letter-spacing: .08em; }
+  .sc-inbox.shake { border-color: var(--bad); background: rgba(255, 138, 122, .35); animation: shake .4s ease; }
+  .scratch .sc-mul span, .scratch .sc-mul input, .scratch .sc-sub { transition: opacity .3s; }
+  .scratch .fx-hide { opacity: 0; }
+  .cell.fx-hide { opacity: 0; }
+  .cell.fx-pop { animation: pop .35s ease; }
+  .fx-comma { display: flex; align-items: center; justify-content: center; color: #8BE9A8; font-family: var(--font); font-weight: 900; text-shadow: 0 0 10px rgba(139, 233, 168, .85); }
+  .fx { position: fixed; z-index: 40; pointer-events: none; box-sizing: border-box; }
+  .fx-box { border: 3px solid #FF7A1A; border-radius: 8px; box-shadow: 0 0 14px rgba(255, 122, 26, .55); animation: fxIn .3s ease; transition: opacity .35s; }
+  .fx-times { color: #FF7A1A; font-weight: 900; display: flex; align-items: center; justify-content: center; animation: fxIn .3s ease; transition: opacity .35s; }
+  .fx-clone { display: flex; align-items: center; justify-content: center; font-family: var(--font); font-weight: 900; color: #FFF8E7;
+    transform-origin: center; transition: transform 1.1s cubic-bezier(.45,.05,.35,1), color 1.1s; }
+  @keyframes fxIn { from { opacity: 0; transform: scale(1.25); } to { opacity: 1; transform: scale(1); } }
+
+  /* Lưới chia dọc: chữ số phấn trắng to rõ, mở rộng tối đa theo khung bảng */
+  .division-grid {
+    display: inline-grid; align-items: center; justify-items: center;
+    font-family: var(--font); font-weight: 900; color: #FFF8E7;
+    font-size: calc(var(--cell) * .62);
+    flex-shrink: 0; max-width: 100%; max-height: 100%;
+  }
+  .cell {
+    width: 100%; height: var(--cell);
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 8px; transition: background .25s, color .25s;
+    overflow: visible;
+  }
+  .cell.comma { color: #FFD23F; }
+  /* Dấu phẩy bị bỏ: gạch chéo màu đỏ cố định ở các lượt chia, chỉ chạy hiệu ứng khi vừa gạch */
+  .cell.comma-crossed { position: relative; overflow: visible; color: #FFD23F; font-size: 1.15em; }
+  .cell.comma-crossed::after {
+    content: ""; position: absolute; left: 50%; top: 62%; width: calc(var(--cell) * .8); height: max(3px, calc(var(--cell) * .06));
+    background: #FF5C5C; border-radius: 3px; box-shadow: 0 0 8px rgba(255, 92, 92, .95);
+    transform: translate(-50%, -50%) rotate(-60deg);
+  }
+  .cell.comma-crossed.just-crossed::after { animation: slashIn .4s ease-out; }
+  @keyframes slashIn { from { width: 0; } }
+  .cell.comma-new { color: #8BE9A8; }
+  .cell.comma-new.just-placed { animation: pop .3s ease; }
+  .cell.zero-added { color: #8CC8FF; background: rgba(140, 200, 255, .2); }
+  .cell.comma-after { position: relative; overflow: visible; }
+  .cell.comma-after::after {
+    content: ","; position: absolute; right: -0.18em; bottom: 0.02em;
+    color: #8BE9A8; font-weight: 900; text-shadow: 0 0 8px rgba(139, 233, 168, .85);
+    pointer-events: none; animation: pop .25s ease;
+  }
+  .cell.bl { border-left: 3px solid #FFF8E7; border-radius: 0; }
+  .cell.bb { border-bottom: 3px solid #FFF8E7; border-radius: 0; }
+  /* Chữ số 0 bị gạch: gạch chéo theo chiều dấu sắc, cố định ở các lượt chia */
+  .cell.zero-crossed { position: relative; overflow: visible; color: #FF8A7A; }
+  .cell.zero-crossed::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--cell) * .8); height: max(3px, calc(var(--cell) * .06));
+    background: #FF5C5C; border-radius: 3px; box-shadow: 0 0 8px rgba(255, 92, 92, .95);
+    transform: translate(-50%, -50%) rotate(-60deg);
+  }
+  .cell.zero-crossed.just-crossed::after { animation: slashIn .35s ease-out; }
+  .cell.pickable { cursor: pointer; box-shadow: inset 0 0 0 2px rgba(255, 179, 71, .5); }
+  .cell.pickable:hover { background: rgba(255, 179, 71, .24); }
+  .cell.hl-dividend { background: rgba(255, 210, 63, .3); color: #FFF8E7; box-shadow: inset 0 0 0 2px #FFB400; }
+  .cell.hl-quotient { background: rgba(255, 122, 26, .3); color: #FFB347; box-shadow: inset 0 0 0 2px #FF7A1A; animation: pop .3s ease; }
+  .cell.hl-remainder { background: rgba(140, 200, 255, .22); color: #8CC8FF; box-shadow: inset 0 0 0 2px var(--cyan); }
+  .cell.q { color: #FFB347; }
+  .cell.r { color: #FFF8E7; }
+  .ibox {
+    width: calc(100% - 4px); height: calc(var(--cell) - 6px);
+    border-radius: 12px; border: 3px dashed; color: #FFF8E7; text-align: center; padding: 0;
+    font-family: var(--font); font-weight: 900; font-size: calc(var(--cell) * .56);
+    caret-color: #FFF8E7;
+  }
+  .ibox.qbox { border-color: #FF7A1A; background: rgba(255, 210, 63, .28); animation: glowG 1.5s infinite; }
+  .ibox.rbox { border-color: var(--cyan); background: rgba(140, 200, 255, .22); animation: glowC 1.5s infinite; }
+  .ibox.bbox { border-color: var(--purple); background: rgba(200, 170, 255, .26); animation: glowP 1.5s infinite; }
+  .ibox:focus { border-style: solid; outline: none; }
+  .ibox.shake { border-color: var(--bad); background: rgba(255, 138, 122, .35); animation: shake .4s ease; }
+  @keyframes glowG { 50% { box-shadow: 0 0 16px rgba(255, 122, 26, .65); } }
+  @keyframes glowC { 50% { box-shadow: 0 0 16px rgba(45, 140, 255, .65); } }
+  @keyframes glowP { 50% { box-shadow: 0 0 16px rgba(155, 93, 229, .7); } }
+  @keyframes shake { 20%,60% { transform: translateX(-5px); } 40%,80% { transform: translateX(5px); } }
+  @keyframes pop { from { transform: scale(.75); opacity: .3; } to { transform: scale(1); opacity: 1; } }
+
+  /* Hướng dẫn + phản hồi: nền màu tím nhạt dịu mắt */
+  .guide {
+    margin: 0 10px; padding: 7px 14px; border-radius: 15px;
+    background: #F3EAFF;
+    border: 2.5px solid #D4B8FF;
+    height: 4.8em; overflow: auto; flex: none;
+    display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  }
+  .guide .step-title { font-size: .78em; font-weight: 900; color: #6B21A8; text-transform: uppercase; letter-spacing: .3px; }
+  .guide .text { font-weight: 800; font-size: .98em; line-height: 1.35; color: #2E1065; }
+  .guide.ok { border-color: var(--ok); background: #E3FBEA; }
+  .guide.ok .step-title { color: #166534; }
+  .guide.ok .text { color: #14532D; }
+  .guide.bad { border-color: #FF6B6B; background: #FFE9E5; }
+  .guide.bad .step-title { color: #B91C1C; }
+  .guide.bad .text { color: #7F1D1D; }
+  .guide.reveal { border-color: #FFB400; background: #FFF4CC; }
+  .guide.reveal .step-title { color: #92400E; }
+  .guide.reveal .text { color: #451A03; }
+  .guide.win { border-color: #FFB400; background: linear-gradient(135deg, #F3EAFF, #E3FBEA); }
+  .legend { font-size: .78em; color: #581C87; font-weight: 800; }
+  .legend i { font-style: normal; padding: 0 5px; border-radius: 6px; border: 2px dashed; margin: 0 2px; background: #fff; color: var(--ink); }
+  .legend .lq { border-color: #FF7A1A; } .legend .lr { border-color: var(--cyan); } .legend .lb { border-color: var(--purple); }
+  .present-mode .guide .text { font-size: 1.18em; }
+
+  /* Hàng nút dưới cùng: bàn phím số gọn trên 1 hàng */
+  .dock { padding: 6px 10px 9px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .key {
+    min-width: 38px; min-height: 45px; border-radius: 12px; border: 2px solid var(--line);
+    background: var(--white); color: var(--ink); font-weight: 900; font-size: 1.18em; flex: 1 1 38px; max-width: 60px;
+    box-shadow: 0 3px 0 #9ED4F5;
+  }
+  .key:hover { background: #EAF6FF; }
+  .key:active { transform: translateY(2px) scale(.96); box-shadow: 0 1px 0 #9ED4F5; }
+  .key.comma-key { color: #FF7A1A; }
+  .dock .btn { min-height: 45px; font-size: .98em; }
+  .dock .btn.check { flex: 0 0 auto; padding: 0 18px; }
+  .dock .nav { flex: 1 1 0; max-width: 320px; }
+
+  /* Pháo hoa + chữ nổi */
+  #fw { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+  .float {
+    position: fixed; top: 42%; left: 50%; transform: translate(-50%,-50%) scale(.6); opacity: 0;
+    padding: 14px 28px; border-radius: 18px; font-weight: 900; font-size: 1.8em; z-index: 60;
+    pointer-events: none; transition: .25s; background: linear-gradient(135deg, #FFD23F, #7BE495); color: var(--ink);
+    box-shadow: 0 10px 35px rgba(30, 47, 90, .3); text-align: center;
+  }
+  .float.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+
+  /* Hộp Ghi nhớ: nền trắng, chữ đỏ nổi bật */
+  dialog { margin: auto; max-width: min(720px, 92vw); border: 3px solid #FFE08A; border-radius: 22px; background: #FFFFFF; color: #C62828; padding: 20px 22px; font-size: 1.06em; box-shadow: 0 20px 50px rgba(30, 47, 90, .35); }
+  dialog::backdrop { background: rgba(30, 47, 90, .45); backdrop-filter: blur(4px); }
+  dialog h2 { color: #C62828; font-size: 1.22em; margin-bottom: 10px; }
+  dialog ul { padding-left: 20px; display: grid; gap: 9px; line-height: 1.5; font-weight: 800; }
+  dialog li::marker { color: #C62828; }
+  dialog .btn { margin-top: 14px; float: right; color: #fff; background: #C62828; border-color: #C62828; box-shadow: 0 3px 0 #8E1B1B; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 900px), (orientation: portrait) {
+    .topbar { flex-wrap: nowrap; }
+    .brand { flex-direction: column; gap: 0; min-width: 0; }
+    .brand h1 { font-size: 1.1em; white-space: nowrap; }
+    .seg button { padding: 0 10px; }
+    .main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .setup { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; overflow: visible; }
+    .setup .sec-types { grid-column: 1 / -1; grid-row: 2; }
+    .setup .types { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+    .setup .own-wrap { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
+    .setup .own-actions { margin-top: 0; width: auto; }
+    .setup .spacer, .setup .sec-name, .setup .stats { display: none; }
+  }
+  @media (max-width: 600px), (max-height: 500px) {
+    body { overflow: hidden; font-size: 14px; }
+    .app { padding: 5px; gap: 5px; }
+    .topbar { flex-wrap: wrap; gap: 5px; padding: 5px 8px; }
+    .brand { width: 100%; flex-direction: row; align-items: baseline; gap: 8px; }
+    .brand h1 { font-size: 1.1em; }
+    .seg button { min-height: 40px; padding: 0 9px; }
+    .icon-btn { min-height: 40px; min-width: 40px; padding: 0 8px; }
+    .topbar .lbl, .head-actions .lbl { display: none; }
+    .main { grid-template-columns: 1fr; grid-template-rows: 1fr; position: relative; }
+    .setup { display: none; }
+    .setup.open { display: flex; flex-direction: column; position: absolute; inset: 0; z-index: 20; overflow: auto; background: #FFFBEF; }
+    .setup.open .types { grid-template-columns: 1fr 1fr; }
+    .only-compact { display: inline-flex; align-items: center; }
+    .stage-head { padding: 6px 8px 4px; gap: 5px; flex-wrap: nowrap; }
+    .head-actions .icon-btn { min-width: 40px; padding: 0 6px; }
+    .eq-tag { font-size: 1em; padding: 3px 10px; }
+    .pill { font-size: .75em; padding: 3px 7px; }
+    .head-actions .icon-btn { font-size: .8em; }
+    .progress { margin: 0 6px; }
+    .board { margin: 5px 6px; }
+    .guide { height: 6em; margin: 0 6px; padding: 6px 8px; }
+    .guide .text { font-size: .95em; }
+    .dock { padding: 6px; gap: 4px; }
+    .key { min-height: 44px; min-width: 0; flex: 1 1 11%; font-size: 1.1em; }
+    .dock .btn { min-height: 44px; }
+  }
+  @media (max-width: 380px) {
+    #stepPill { display: none; }
+    .stage-head { flex-wrap: wrap; }
+    .eq-tag { white-space: nowrap; }
+    .seg button { padding: 0 7px; }
+  }
+  @media (max-height: 500px) {
+    .brand { width: auto; }
+    .topbar { flex-wrap: nowrap; padding: 3px 8px; }
+    .seg button, .icon-btn { min-height: 38px; }
+    .stage { grid-template-columns: 1fr minmax(250px, 42%); grid-template-rows: auto 1fr auto; }
+    .head-wrap { grid-column: 1 / -1; }
+    .stage-head { padding: 4px 8px; }
+    .progress { display: none; }
+    .board { grid-column: 1; grid-row: 2 / 4; margin: 4px 6px 6px; }
+    .guide { grid-column: 2; grid-row: 2; height: auto; min-height: 0; margin: 4px 6px 0 0; }
+    .dock { grid-column: 2; grid-row: 3; padding: 5px 6px 6px 0; }
+    .key { flex: 1 1 15%; min-height: 40px; }
+    .dock .btn { min-height: 40px; }
+    .dock .btn.check { flex: 1 1 100%; }
+  }
+  @media (max-height: 700px) and (orientation: landscape) {
+    body { font-size: 14px; }
+    .setup { gap: 6px; }
+    .key, .dock .btn { min-height: 44px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="fw" aria-hidden="true"></canvas>
+<div id="floatMsg" class="float" role="alert" aria-live="assertive"></div>
+
+<div class="app" id="app">
+  <!-- THANH TRÊN -->
+  <header class="topbar panel">
+    <div class="brand">
+      <h1 id="appTitle">LUYỆN TẬP PHÉP CHIA</h1>
+      <span class="author" id="authorLine"></span>
+    </div>
+    <div class="seg" role="group" aria-label="Chọn chế độ">
+      <button type="button" id="modePractice" aria-pressed="true">✍️ Luyện tập</button>
+      <button type="button" id="modePresent" aria-pressed="false">📽️ Trình chiếu</button>
+    </div>
+    <button type="button" class="icon-btn" id="btnRules" aria-label="Ghi nhớ">📖<span class="lbl"> Ghi nhớ</span></button>
+    <button type="button" class="icon-btn" id="btnSound" aria-label="Tắt âm thanh">🔊</button>
+    <button type="button" class="icon-btn" id="btnFull" aria-label="Toàn màn hình">⛶</button>
+  </header>
+
+  <div class="main">
+    <!-- CỘT CHỌN ĐỀ -->
+    <aside class="setup panel" id="setupPanel" aria-label="Chọn phép chia">
+      <button type="button" class="btn cyan wide only-compact" id="btnCloseSetup" style="justify-content:center">✕ Đóng bảng chọn đề</button>
+      <section>
+        <div class="sec-title">① Chọn lớp</div>
+        <div class="seg grade" role="group" aria-label="Chọn lớp">
+          <button type="button" class="g4" id="btnG4" aria-pressed="false">📘 Lớp 4</button>
+          <button type="button" class="g5" id="btnG5" aria-pressed="true">📙 Lớp 5</button>
+        </div>
+      </section>
+      <section class="sec-types">
+        <div class="sec-title">② Chọn dạng — bấm là ra phép mới</div>
+        <div class="types" id="typeList"></div>
+      </section>
+      <section>
+        <div class="sec-title">③ Hoặc tự nhập</div>
+        <div class="own-wrap">
+        <div class="own-row">
+          <input id="inA" inputmode="decimal" autocomplete="off" aria-label="Số bị chia" placeholder="Số bị chia" />
+          <span aria-hidden="true">:</span>
+          <input id="inB" inputmode="decimal" autocomplete="off" aria-label="Số chia" placeholder="Số chia" />
+        </div>
+        <button type="button" class="btn cyan wide own-actions" id="btnOwn">🚀 Đặt tính</button>
+        </div>
+        <div id="errorAlert" class="error-alert hidden" role="alert"></div>
+      </section>
+      <div class="spacer"></div>
+      <section class="sec-name">
+        <input id="studentName" class="name-input" placeholder="👤 Tên học sinh (không bắt buộc)" aria-label="Tên học sinh" />
+      </section>
+      <div class="stats" aria-label="Thống kê">
+        <div class="stat"><b id="statDone">0</b><small>phép đã xong</small></div>
+        <div class="stat"><b id="statFirst">–</b><small>đúng ngay</small></div>
+      </div>
+    </aside>
+
+    <!-- VÙNG BẢNG CHIA -->
+    <main class="stage panel" id="stage">
+      <div class="head-wrap">
+        <div class="stage-head">
+          <button type="button" class="icon-btn only-compact" id="btnSetup" aria-expanded="false" aria-controls="setupPanel">📚 Đề</button>
+          <span class="eq-tag" id="eqTag">125,4 : 6</span>
+          <span class="pill" id="stepPill">Bước 1/1</span>
+          <span class="pill try" id="tryPill">Lần thử 1/2</span>
+          <div class="head-actions">
+            <button type="button" class="icon-btn" id="btnSolution" aria-label="Lời giải">👁<span class="lbl"> Lời giải</span></button>
+            <button type="button" class="icon-btn" id="btnRedo">🔄 Làm lại</button>
+          </div>
+        </div>
+        <div class="progress" aria-hidden="true"><div id="progressFill"></div></div>
+      </div>
+
+      <div class="board" id="board" role="region" aria-label="Bảng đặt tính chia dọc">
+        <div class="board-corner-badge" aria-hidden="true">
+          <svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="200" cy="200" r="186" fill="#ffffff"/>
+            <path d="M 38 118 A 184 184 0 0 1 322 61" fill="none" stroke="#f04438" stroke-width="16" stroke-linecap="round"/>
+            <path d="M 322 61 A 184 184 0 0 1 364 282" fill="none" stroke="#3b82f6" stroke-width="16" stroke-linecap="round"/>
+            <path d="M 364 282 A 184 184 0 0 1 42 292" fill="none" stroke="#22a559" stroke-width="16" stroke-linecap="round"/>
+            <path d="M 42 292 A 184 184 0 0 1 38 118" fill="none" stroke="#facc15" stroke-width="16" stroke-linecap="round"/>
+            <g fill="#459a32" opacity="0.92">
+              <path d="M180 155 c-8-10-16-4-10 6 c-10 4-6 14 4 10 c4 10 14 6 10-4 c10-4 6-14-4-12z"/>
+              <path d="M155 128 c-11-14-22-5-14 8 c-14 6-8 19 6 14 c6 14 19 8 14-6 c14-6 8-19-6-16z"/>
+              <path d="M124 108 c-12-15-24-6-15 9 c-15 6-9 21 6 15 c6 15 21 9 15-6 c15-6 9-21-6-17z"/>
+              <path d="M84 114 c-11-14-22-5-14 8 c-14 6-8 19 6 14 c6 14 19 8 14-6 c14-6 8-19-6-16z"/>
+              <path d="M56 146 c-9-11-18-4-11 7 c-11 5-7 15 5 11 c5 11 15 7 11-5 c11-5 7-15-5-13z"/>
+              <path d="M54 194 c-14-17-28-7-18 10 c-18 7-10 24 7 18 c7 18 24 10 18-7 c18-7 10-24-7-21z"/>
+              <path d="M74 242 c-13-16-26-6-16 10 c-16 7-10 22 7 16 c7 16 22 10 16-7 c16-7 10-22-7-19z"/>
+              <path d="M104 282 c-11-14-22-5-14 8 c-14 6-8 19 6 14 c6 14 19 8 14-6 c14-6 8-19-6-16z"/>
+              <path d="M138 312 c-10-12-20-5-12 7 c-12 5-7 17 5 12 c5 12 17 7 12-5 c12-5 7-17-5-14z"/>
+              <path d="M170 334 c-9-11-18-4-11 7 c-11 5-7 15 5 11 c5 11 15 7 11-5 c11-5 7-15-5-13z"/>
+            </g>
+            <path d="M 278 145 C 335 205, 315 285, 204 346" fill="none" stroke="#35a316" stroke-width="11" stroke-linecap="round"/>
+            <g transform="translate(278,132) rotate(-14)">
+              <path d="M0 0 C-22-36 -48-78 0-84 C48-78 22-36 0 0 Z" fill="#46b81d"/>
+              <path d="M0 0 C36-22 78-48 84 0 C78 48 36 22 0 0 Z" fill="#46b81d"/>
+              <path d="M0 0 C22 36 48 78 0 84 C-48 78 -22 36 0 0 Z" fill="#46b81d"/>
+              <path d="M0 0 C-36 22 -78 48 -84 0 C-78-48 -36-22 0 0 Z" fill="#46b81d"/>
+            </g>
+            <text x="195" y="236" text-anchor="middle" font-family="'Mali', 'Segoe Print', cursive, sans-serif" font-style="italic" font-weight="700" font-size="42" fill="#e11d1d">Cô Lê Thu</text>
+            <path d="M104 326 C125 338 156 346 196 356 L196 376 C158 372 132 362 114 342 C106 334 100 329 104 326 Z" fill="#c87d55"/>
+            <path d="M296 326 C275 338 244 346 204 356 L204 376 C242 372 268 362 286 342 C294 334 300 329 296 326 Z" fill="#c87d55"/>
+            <path d="M200 366 C182 350 172 336 183 324 C191 316 198 322 200 328 C202 322 209 316 217 324 C228 336 218 350 200 366 Z" fill="#e11d1d"/>
+          </svg>
+        </div>
+        <div class="board-watermark" aria-hidden="true">Cô Lê Thu chúc các con học tốt!</div>
+        <div class="division-grid" id="grid"></div>
+        <div class="scratch" id="scratch" aria-live="polite"></div>
+      </div>
+
+      <div class="guide" id="guide" aria-live="polite">
+        <div class="step-title" id="guideTitle"></div>
+        <div class="text" id="guideText"></div>
+        <div class="legend" id="legend">Ô <i class="lq">vàng</i> = thương · ô <i class="lr">xanh</i> = số dư · ô <i class="lb">tím</i> = chữ số hạ xuống</div>
+      </div>
+
+      <div class="dock" id="dock"></div>
+    </main>
+  </div>
+</div>
+
+<dialog id="rulesDlg" aria-labelledby="rulesTitle">
+  <h2 id="rulesTitle"></h2>
+  <ul id="rulesList"></ul>
+  <button type="button" class="btn" id="btnCloseRules">Đã hiểu</button>
+</dialog>
+
+<script>
+/* =====================================================================
+   0. PHẦN THẦY CÔ CÓ THỂ SỬA
+   ===================================================================== */
+const TAC_GIA = "Cô Lê Thu - THQT.PH1";
+const TEN_APP = "LUYỆN TẬP PHÉP CHIA";
+const SO_LAN_THU = 2;
+const SO_CHU_SO_TP_THEM_TOI_DA = 4;
+const PHEP_MAC_DINH = { lop: 5, a: "125,4", b: "6" };
+
+const DANG_BAI = {
+  4: [
+    { id: "g4exact", ten: "Phép chia hết" },
+    { id: "g4rem",   ten: "Phép chia có dư" },
+    { id: "g4tens",  ten: "Chia cho số tròn chục" },
+    { id: "g4mix",   ten: "Trộn ngẫu nhiên" }
+  ],
+  5: [
+    { id: "g5dn",  ten: "Thập phân : Tự nhiên" },
+    { id: "g5nd",  ten: "Tự nhiên : Thập phân" },
+    { id: "g5dd",  ten: "Thập phân : Thập phân" },
+    { id: "g5nnd", ten: "Tự nhiên : Tự nhiên (thương thập phân)" },
+    { id: "g5mix", ten: "Trộn ngẫu nhiên" }
+  ]
+};
+
+const GHI_NHO = {
+  4: [
+    "Chia lần lượt từ trái sang phải, mỗi lượt: <b>chia – nhân – trừ – hạ</b>.",
+    "Ở mỗi lượt chia, số dư luôn phải <b>bé hơn số chia</b>.",
+    "Số dư cuối cùng bằng 0 là <b>phép chia hết</b>; lớn hơn 0 là <b>phép chia có dư</b>."
+  ],
+  5: [
+    "<b>Chia số thập phân cho số tự nhiên:</b> chia phần nguyên trước, viết dấu phẩy vào thương rồi mới hạ chữ số đầu tiên ở phần thập phân để chia tiếp.",
+    "<b>Chia hai số tự nhiên, thương là số thập phân:</b> khi còn dư, viết dấu phẩy vào bên phải thương rồi viết thêm chữ số 0 vào bên phải số dư để chia tiếp.",
+    "<b>Chia cho số thập phân:</b> đếm số chữ số ở phần thập phân của số chia, gạch dấu phẩy ở số chia, chuyển dấu phẩy ở số bị chia sang phải bấy nhiêu chữ số (thiếu thì thêm 0) rồi chia như chia cho số tự nhiên."
+  ]
+};
+
+/* =====================================================================
+   1. ÂM THANH & PHÁO HOA
+   ===================================================================== */
+let audioCtx = null, soundOn = true, streak = 0;
+function ctx() {
+  try {
+    if (!audioCtx) { const C = window.AudioContext || window.webkitAudioContext; if (C) audioCtx = new C(); }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  } catch (e) { audioCtx = null; }
+  return audioCtx;
+}
+function tones(list, type, vol) {
+  if (!soundOn) return;
+  const c = ctx(); if (!c) return;
+  try {
+    const now = c.currentTime;
+    list.forEach(([f, t, d, wave]) => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = wave || type; o.frequency.setValueAtTime(f, now + t);
+      g.gain.setValueAtTime(0.001, now + t);
+      g.gain.exponentialRampToValueAtTime(vol, now + t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + t + d);
+      o.connect(g); g.connect(c.destination); o.start(now + t); o.stop(now + t + d + 0.02);
+    });
+  } catch (e) {}
+}
+const sOk = () => {
+  streak = Math.min(streak + 1, 6);
+  const shift = Math.pow(1.06, streak - 1);
+  const melody = [
+    [523.25 * shift, 0.00, 0.14, "triangle"],
+    [659.25 * shift, 0.07, 0.14, "triangle"],
+    [783.99 * shift, 0.14, 0.22, "triangle"],
+    [1046.5 * shift, 0.21, 0.28, "sine"]
+  ];
+  tones(melody, "triangle", 0.18);
+};
+const sBad = () => {
+  streak = 0;
+  tones([
+    [349.23, 0.00, 0.18, "triangle"],
+    [293.66, 0.14, 0.26, "sine"]
+  ], "triangle", 0.15);
+};
+const sWin = () => {
+  streak = 0;
+  tones([[523,0,.14],[659,.14,.14],[784,.28,.14],[1047,.44,.3],[784,.8,.15],[1047,.98,.55]], "triangle", .2);
+};
+
+const fw = document.getElementById("fw"), fwc = fw.getContext("2d");
+let parts = [], fwRun = false;
+function fitFw() { fw.width = innerWidth; fw.height = innerHeight; }
+addEventListener("resize", fitFw); fitFw();
+function burst(n, small = false) {
+  const cols = ["#ffd700", "#00d2ff", "#22c55e", "#ff6b6b", "#c084fc", "#fff"];
+  const count = small ? 16 : 40;
+  for (let b = 0; b < n; b++) {
+    const cx = fw.width * (small ? (.42 + Math.random() * .16) : (.2 + Math.random() * .6));
+    const cy = fw.height * (small ? (.32 + Math.random() * .16) : (.18 + Math.random() * .35));
+    for (let i = 0; i < count; i++) {
+      const a = Math.PI * 2 * i / count, s = (small ? 1.5 : 2) + Math.random() * (small ? 2.5 : 4.5);
+      parts.push({ x: cx, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, al: 1, d: (small ? .025 : .015) + Math.random() * .015, c: cols[i % cols.length], r: (small ? 2 : 3) + Math.random() * 2.5 });
+    }
+  }
+  if (!fwRun) { fwRun = true; requestAnimationFrame(fwStep); }
+}
+function fwStep() {
+  fwc.clearRect(0, 0, fw.width, fw.height);
+  parts = parts.filter(p => (p.al -= p.d) > 0);
+  parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .08; fwc.globalAlpha = p.al; fwc.fillStyle = p.c; fwc.beginPath(); fwc.arc(p.x, p.y, p.r, 0, 7); fwc.fill(); });
+  fwc.globalAlpha = 1;
+  if (parts.length) requestAnimationFrame(fwStep); else fwRun = false;
+}
+function floatMsg(t) {
+  const el = document.getElementById("floatMsg"); el.textContent = t; el.classList.add("show");
+  clearTimeout(floatMsg.t); floatMsg.t = setTimeout(() => el.classList.remove("show"), 1600);
+}
+
+/* =====================================================================
+   2. TRẠNG THÁI
+   ===================================================================== */
+const S = {
+  grade: 5, type: null, mode: "practice",
+  steps: [], i: 0, finalQ: "", finalR: 0, a: "", b: "",
+  done: 0, turns: 0, firstTry: 0, counted: false,
+  mulRtl: false
+};
+const $ = id => document.getElementById(id);
+const isTouch = matchMedia("(pointer: coarse)").matches;
+
+/* =====================================================================
+   3. KIỂM TRA SỐ NHẬP
+   ===================================================================== */
+function clean(s) {
+  if (!s) return "";
+  s = s.trim().replace(/\s+/g, "").replace(/\./g, ",");
+  let out = "", comma = false;
+  for (const ch of s) {
+    if (ch >= "0" && ch <= "9") out += ch;
+    else if (ch === "," && !comma) { out += ","; comma = true; }
+  }
+  return out;
+}
+function canon(n) {
+  if (!n) return "";
+  const [i, d] = n.split(",");
+  let ip = i.replace(/^0+(?=\d)/, "") || "0";
+  if (d === undefined) return ip;
+  const dp = d.replace(/0+$/, "");
+  return dp ? ip + "," + dp : ip;
+}
+function validate(rawA, rawB, grade) {
+  const a = clean(rawA), b = clean(rawB);
+  if (!a || a === ",") return { ok: false, msg: "Em hãy nhập số bị chia nhé!" };
+  if (!b || b === ",") return { ok: false, msg: "Em hãy nhập số chia nhé!" };
+  if (a.endsWith(",") || b.endsWith(",")) return { ok: false, msg: "Không đặt dấu phẩy ở cuối số nhé!" };
+  if (grade === 4 && (a.includes(",") || b.includes(","))) return { ok: false, msg: "Lớp 4 chỉ chia số tự nhiên (không có dấu phẩy). Chọn Lớp 5 để chia số thập phân." };
+  const la = a.replace(",", "").length, lb = b.replace(",", "").length;
+  if (la > 7) return { ok: false, msg: "Số bị chia có tối đa 7 chữ số." };
+  const isRoundHundred = grade === 4 && !b.includes(",") && lb === 3 && b.endsWith("00");
+  if (lb > 2 && !isRoundHundred) return { ok: false, msg: grade === 4 ? "Số chia có tối đa 2 chữ số (hoặc số tròn trăm có 3 chữ số)." : "Số chia chỉ có 1 hoặc 2 chữ số." };
+  if (parseFloat(b.replace(",", ".")) === 0) return { ok: false, msg: "Số chia phải khác 0." };
+  return { ok: true, a: canon(a), b: canon(b) };
+}
+
+/* =====================================================================
+   4. SINH SỐ NGẪU NHIÊN THEO DẠNG
+   ===================================================================== */
+const rnd = (m, M) => Math.floor(Math.random() * (M - m + 1)) + m;
+function natDividend() { const d = rnd(2, 6); return String(rnd(10 ** (d - 1), 10 ** d - 1)); }
+function decDividend() {
+  const tot = rnd(2, 6), dl = rnd(1, Math.min(3, tot - 1)), il = tot - dl;
+  const ip = il === 1 ? String(rnd(1, 9)) : String(rnd(10 ** (il - 1), 10 ** il - 1));
+  let dp = ""; for (let k = 0; k < dl; k++) dp += String(k === dl - 1 ? rnd(1, 9) : rnd(0, 9));
+  return ip + "," + dp;
+}
+function natDivisor() { return Math.random() < .5 ? String(rnd(11, 98)) : String(rnd(2, 9)); }
+function decDivisor() { return rnd(0, 9) + "," + rnd(1, 9); }
+function g4pair(withRem) {
+  const d = parseInt(natDivisor(), 10), q = rnd(12, 9999);
+  const r = withRem ? rnd(1, d - 1) : 0;
+  return { a: String(d * q + r), b: String(d) };
+}
+function g5nnd() {
+  const ds = [2, 4, 5, 8, 12, 15, 16, 20, 25, 40, 50];
+  const b = ds[rnd(0, ds.length - 1)]; let a = rnd(11, 9999); if (a % b === 0) a += 1;
+  return { a: String(a), b: String(b) };
+}
+function makePair(type) {
+  switch (type) {
+    case "g4exact": return g4pair(false);
+    case "g4rem":   return g4pair(true);
+    case "g4mix":   return g4pair(Math.random() < .5);
+    case "g4tens": {
+      if (Math.random() < .35) {
+        const d = rnd(2, 9) * 100, q = rnd(12, 999), r = Math.random() < .5 ? rnd(1, d / 100 - 1) * 100 : 0;
+        return { a: String(d * q + r), b: String(d) };
+      }
+      const d = rnd(2, 9) * 10, q = rnd(12, 9999), r = Math.random() < .5 ? rnd(1, d / 10 - 1) * 10 : 0;
+      return { a: String(d * q + r), b: String(d) };
+    }
+    case "g5dn":    return { a: decDividend(), b: natDivisor() };
+    case "g5nd":    return { a: natDividend(), b: decDivisor() };
+    case "g5dd":    return { a: decDividend(), b: decDivisor() };
+    case "g5nnd":   return g5nnd();
+    default:        return makePair(["g5dn", "g5nd", "g5dd", "g5nnd"][rnd(0, 3)]);
+  }
+}
+
+/* =====================================================================
+   5. TẠO CÁC BƯỚC CHIA
+   ===================================================================== */
+function buildSteps(a, b, grade) {
+  const steps = [];
+  const decA = a.includes(",") ? a.split(",")[1].length : 0;
+  const decB = b.includes(",") ? b.split(",")[1].length : 0;
+  let st = { crossedCommaA: false, crossedCommaB: false, newCommaPosA: null, addedZeros: 0 };
+  const push = o => steps.push(Object.assign({ origA: a, origB: b, quotientChars: [], workRows: [], activeDividendDigits: [], activeQuotientIdx: -1, activeRemainderRowIdx: -1, requiresInput: false, attempts: 0, solved: false, revealed: false }, st, o));
+
+  push({ kind: "setup", title: "Đặt tính", hint: "Viết số bị chia bên trái, số chia bên phải, kẻ đường chia dọc.", explain: "Viết số bị chia bên trái, số chia bên phải, kẻ đường chia dọc." });
+
+  let effA = a, effB = b, cancelK = 0;
+  if (!a.includes(",") && !b.includes(",")) {
+    const za = (a.match(/0*$/) || [""])[0].length;
+    const zb = (b.match(/0*$/) || [""])[0].length;
+    cancelK = Math.min(za, zb, a.length - 1, b.length - 1);
+    if (cancelK > 0) {
+      effA = a.slice(0, a.length - cancelK);
+      effB = b.slice(0, b.length - cancelK);
+      st = Object.assign({}, st, { cancelZeros: cancelK });
+      const zeroPhrase = cancelK === 1 ? "1 chữ số 0" : `${cancelK} chữ số 0`;
+      push({
+        kind: "cancel", stepType: "cancel", title: "Gạch chữ số 0 ở tận cùng",
+        hint: `Số chia ${b} có tận cùng là chữ số 0. Bấm vào các chữ số 0 ở tận cùng để gạch bớt cùng một số chữ số 0 (${zeroPhrase}) ở cả số bị chia và số chia.`,
+        explain: `Gạch ${zeroPhrase} ở tận cùng của cả số bị chia và số chia: ${a} : ${b} → ta chia ${effA} : ${effB}.`,
+        za, zb, cancelK, requiresInput: true, requiresRemainder: false
+      });
+    }
+  }
+  if (grade === 5 && decB > 0) {
+    effB = String(parseInt(b.replace(",", ""), 10));
+    const digitsA = a.replace(",", "");
+    const intDigitsA = a.includes(",") ? a.split(",")[0].length : digitsA.length;
+    let hint, explain, expectedAddedZeros = 0, expectedAfterDi = null;
+    if (decA === 0) {
+      expectedAddedZeros = decB;
+      st = { crossedCommaA: false, crossedCommaB: true, newCommaPosA: null, addedZeros: decB };
+      effA = digitsA + "0".repeat(decB);
+      hint = `Bước 1: Bấm gạch dấu phẩy ở số chia ${b}. Bước 2: Đếm thấy số chia có ${decB} chữ số ở phần thập phân nên bấm nút “➕ Viết thêm 0” để viết thêm ${decB} chữ số 0 vào bên phải số bị chia.`;
+      explain = `Gạch dấu phẩy ở số chia ${b} và viết thêm ${decB} chữ số 0 vào bên phải số bị chia: ta chia ${effA} cho ${effB}.`;
+    } else if (decA <= decB) {
+      const extra = decB - decA;
+      expectedAddedZeros = extra;
+      st = { crossedCommaA: true, crossedCommaB: true, newCommaPosA: null, addedZeros: extra };
+      effA = (digitsA.replace(/^0+(?=\d)/, "") || "0") + "0".repeat(extra);
+      hint = extra > 0
+        ? `Bước 1: Bấm gạch dấu phẩy ở cả số chia và số bị chia. Bước 2: Chuyển dấu phẩy ở số bị chia sang phải ${decB} chữ số — thiếu ${extra} chữ số nên bấm “➕ Viết thêm 0” đủ ${extra} lần.`
+        : `Bước 1: Bấm gạch dấu phẩy ở cả số chia và số bị chia. Bước 2: Chuyển dấu phẩy sang phải ${decB} chữ số (ra tận cùng bên phải nên bỏ luôn dấu phẩy).`;
+      explain = `Gạch dấu phẩy ở cả hai số, chuyển dấu phẩy ở số bị chia sang phải ${decB} chữ số${extra ? " (thêm " + extra + " chữ số 0)" : ""}: ta chia ${effA} cho ${effB}.`;
+    } else {
+      const il = intDigitsA;
+      const ni = digitsA.slice(0, il + decB).replace(/^0+(?=\d)/, "") || "0";
+      effA = ni + "," + digitsA.slice(il + decB);
+      expectedAfterDi = il + decB - 1;
+      st = { crossedCommaA: true, crossedCommaB: true, newCommaPosA: il + decB, addedZeros: 0 };
+      hint = `Bước 1: Bấm gạch dấu phẩy ở cả số chia và số bị chia. Bước 2: Đếm từ dấu phẩy cũ sang phải ${decB} chữ số rồi bấm vào chữ số đó để đặt dấu phẩy mới (màu xanh).`;
+      explain = `Gạch dấu phẩy ở cả hai số, chuyển dấu phẩy ở số bị chia sang phải ${decB} chữ số: ta chia ${effA} cho ${effB}.`;
+    }
+    push({
+      kind: "shift", stepType: "shift", title: "Gạch và tự chuyển dấu phẩy",
+      hint, explain, decA, decB, intDigitsA, totalOrigDigitsA: digitsA.length,
+      expectedAddedZeros, expectedAfterDi,
+      requiresInput: true, requiresRemainder: false
+    });
+  }
+
+  const d = parseInt(effB, 10);
+  const hasC = effA.includes(",");
+  const intStr = hasC ? effA.split(",")[0] : effA;
+  const decStr = hasC ? effA.split(",")[1] : "";
+  const all = intStr + decStr;
+  const q = [], rows = [];
+  let idx = 0, first = "", firstCols = [];
+  if (intStr === "0") { first = "0"; firstCols = [0]; idx = 1; }
+  else while (idx < intStr.length) { first += intStr[idx]; firstCols.push(idx); idx++; if (parseInt(first, 10) >= d) break; }
+
+  const divideStep = (partial, cols, isFirst) => {
+    const qd = Math.floor(partial / d), rem = partial % d;
+    q.push(String(qd)); rows.push({ endCol: idx - 1, text: String(rem) });
+    push({
+      kind: "divide", stepType: "quotient", title: isFirst ? "Chia lượt đầu: tìm thương" : "Tìm chữ số thương",
+      hint: `${partial} chia ${d} được mấy? Viết chữ số thương vào ô vàng.`,
+      explain: `${partial} chia ${d} được ${qd}, viết ${qd} vào thương.`,
+      partial, divisorNum: d,
+      quotientChars: [...q], workRows: JSON.parse(JSON.stringify(rows)),
+      activeDividendDigits: cols, activeQuotientIdx: q.length - 1, activeRemainderRowIdx: rows.length - 1,
+      requiresInput: true, requiresRemainder: false, expectedChar: String(qd), expectedRemainder: ""
+    });
+    push({
+      kind: "divide", stepType: "remainder", title: "Tìm số dư",
+      hint: `Nhân ${qd} × ${d} = ? (nhập vào ô trong khung Nháp), rồi lấy ${partial} trừ kết quả vừa tìm được và viết số dư vào ô xanh.`,
+      explain: `${qd} nhân ${d} bằng ${qd * d}; ${partial} trừ ${qd * d} bằng ${rem}, viết ${rem}.`,
+      partial, divisorNum: d, quotientDigit: qd,
+      quotientChars: [...q], workRows: JSON.parse(JSON.stringify(rows)),
+      activeDividendDigits: cols, activeQuotientIdx: q.length - 1, activeRemainderRowIdx: rows.length - 1,
+      requiresInput: true, requiresRemainder: true, expectedChar: "", expectedRemainder: String(rem)
+    });
+    return rem;
+  };
+  const bringStep = (rem, digit, virtual) => {
+    const pr = rows.length - 1;
+    rows[pr] = { endCol: idx, text: (rem === 0 ? "0" : String(rem)) + digit };
+    const newP = rem * 10 + parseInt(digit, 10);
+    push({
+      kind: "bringdown", stepType: "bringdown",
+      title: virtual ? "Thêm chữ số 0" : (decStr && idx >= intStr.length ? "Hạ chữ số phần thập phân" : "Hạ chữ số"),
+      hint: virtual ? `Viết thêm chữ số 0 vào bên phải số dư ${rem} (ô tím).` : `Hạ chữ số tiếp theo của số bị chia xuống bên phải số dư ${rem} (ô tím).`,
+      explain: virtual ? `Viết thêm 0 vào bên phải ${rem}, được ${newP}.` : `Hạ ${digit}, được ${newP}.`,
+      quotientChars: [...q], workRows: JSON.parse(JSON.stringify(rows)),
+      activeDividendDigits: virtual ? [] : [idx], activeRemainderRowIdx: pr,
+      bringDownRowIdx: pr, bringDownCol: idx, expectedBringDown: digit,
+      requiresInput: true, requiresRemainder: false
+    });
+    return newP;
+  };
+
+  if (intStr !== "0") {
+    const tries = [];
+    for (let k = 1; k < firstCols.length; k++) tries.push(`${intStr.slice(0, k)} < ${d}`);
+    const firstNum = parseInt(first, 10);
+    const why = tries.length ? `${tries.join(", ")} nên chưa chia được; lấy ${firstNum} ≥ ${d}.` : `${firstNum} ≥ ${d} nên chia được ngay.`;
+    push({
+      kind: "pick", stepType: "pick", title: "Lượt đầu lấy mấy chữ số?",
+      hint: `Bấm vào chữ số cuối cùng của số đầu tiên em sẽ đem chia cho ${d} (lấy ít chữ số nhất sao cho số đó không bé hơn ${d}).`,
+      explain: `${why} Lượt đầu ta lấy ${firstNum} chia cho ${d}.`,
+      partial: firstNum, divisorNum: d, expectedPick: firstCols.length - 1, intLen: intStr.length, digitsAll: all,
+      activeDividendDigits: firstCols, requiresInput: true, requiresRemainder: false
+    });
+  }
+  let rem = divideStep(parseInt(first, 10), firstCols, true);
+  while (idx < intStr.length) {
+    const p = bringStep(rem, intStr[idx], false);
+    idx++; rem = divideStep(p, [], false);
+  }
+  if (grade === 4) {
+    if (cancelK > 0 && rem !== 0) {
+      const pr = rows.length - 1;
+      const zerosRestored = "0".repeat(cancelK);
+      rows[pr] = { endCol: intStr.length + cancelK - 1, text: String(rem) + zerosRestored };
+      push({
+        kind: "restore", stepType: "bringdown", title: cancelK === 1 ? "Viết lại chữ số 0 vào số dư" : `Viết lại ${cancelK} chữ số 0 vào số dư`,
+        hint: `Còn dư ${rem}. Vì lúc đầu đã gạch ${cancelK} chữ số 0 ở cả hai số, em viết lại ${zerosRestored} vào bên phải số dư (ô tím) để được số dư đúng.`,
+        explain: `Viết lại ${zerosRestored} vào bên phải số dư: số dư đúng là ${rem * 10 ** cancelK}, không phải ${rem}.`,
+        quotientChars: [...q], workRows: JSON.parse(JSON.stringify(rows)),
+        activeDividendDigits: [], activeRemainderRowIdx: pr,
+        bringDownRowIdx: pr, bringDownCol: intStr.length, expectedBringDown: zerosRestored,
+        requiresInput: true, requiresRemainder: false
+      });
+    }
+    return { steps, finalQ: canon(q.join("")), finalR: rem * 10 ** cancelK, truncated: false };
+  }
+
+  let extra = 0;
+  if (decStr.length > 0 || rem !== 0) {
+    q.push(",");
+    const t = decStr.length > 0
+      ? "Đã chia xong phần nguyên. Viết dấu phẩy vào bên phải thương trước khi hạ chữ số ở phần thập phân."
+      : "Đã hạ hết các chữ số nhưng còn dư. Viết dấu phẩy vào bên phải thương để chia tiếp.";
+    push({
+      kind: "comma", title: "Viết dấu phẩy vào thương", hint: t + " Bấm nút “,”.", explain: t,
+      quotientChars: [...q], workRows: JSON.parse(JSON.stringify(rows)),
+      activeQuotientIdx: q.length - 1, activeRemainderRowIdx: rows.length - 1,
+      requiresInput: true, requiresRemainder: false, expectedChar: ","
+    });
+  }
+  while (idx < all.length || (rem !== 0 && extra < SO_CHU_SO_TP_THEM_TOI_DA)) {
+    let digit = "0", virtual = false;
+    if (idx < all.length) digit = all[idx]; else { virtual = true; extra++; }
+    const p = bringStep(rem, digit, virtual);
+    idx++; rem = divideStep(p, [], false);
+    if (idx >= all.length && rem === 0) break;
+  }
+  return { steps, finalQ: canon(q.join("")), finalR: rem, truncated: rem !== 0 };
+}
+
+/* =====================================================================
+   6. VẼ BẢNG CHIA DỌC
+   ===================================================================== */
+function buildLayout() {
+  const last = S.steps[S.steps.length - 1];
+  const origA = last.origA, origB = last.origB;
+  const left = []; let dc = 0;
+  for (const ch of origA) {
+    if (ch === ",") left.push({ comma: true, orig: true });
+    else {
+      left.push({ ch, di: dc }); dc++;
+      if (last.newCommaPosA !== null && dc === last.newCommaPosA) left.push({ comma: true, isNew: true, diAfter: dc - 1 });
+    }
+  }
+  for (let z = 0; z < (last.addedZeros || 0); z++) { left.push({ ch: "0", di: dc, added: true }); dc++; }
+  let maxD = dc - 1; last.workRows.forEach(w => { if (w.endCol > maxD) maxD = w.endCol; });
+  while (dc <= maxD) { left.push({ ch: "", di: dc, pad: true }); dc++; }
+  const colOf = {}; left.forEach((it, c) => { if (!it.comma) colOf[it.di] = c; });
+  const divCh = origB.split("");
+  const qCh = last.quotientChars;
+  const RC = Math.max(divCh.length, qCh.length, 2);
+  const DIG = .86, COM = .46, tpl = []; let units = 0;
+  left.forEach(it => { const u = it.comma ? COM : DIG; tpl.push(`calc(var(--cell)*${u})`); units += u; });
+  const rightComma = [];
+  for (let r = 0; r < RC; r++) {
+    const c = (divCh[r] === "," && (qCh[r] === undefined || qCh[r] === ",")) || (qCh[r] === "," && divCh[r] === undefined);
+    rightComma.push(c);
+    const u = c ? COM : DIG; tpl.push(`calc(var(--cell)*${u})`); units += u;
+  }
+  units += 0.5;
+  S.layout = { left, colOf, RC, rightComma, rows: Math.max(1, last.workRows.length), tpl: tpl.join(" "), units };
+  const grid = $("grid");
+  grid.style.gridTemplateColumns = S.layout.tpl;
+  grid.dataset.units = units;
+  grid.dataset.rows = S.layout.rows + 1;
+  fitGrid();
+}
+
+function renderGrid(step) {
+  const grid = $("grid"); grid.innerHTML = "";
+  const L = S.layout, left = L.left, colOf = L.colOf, RC = L.RC;
+  const mk = (cls, txt) => { const e = document.createElement("div"); e.className = "cell " + cls; if (txt !== undefined) e.textContent = txt; grid.appendChild(e); return e; };
+  const isShiftInteractive = step.stepType === "shift" && !step.solved && S.mode === "practice";
+  const curAddedZeros = isShiftInteractive ? (step.userAddedZeros || 0) : (step.addedZeros || 0);
+  let addedShown = 0;
+
+  let lastVisibleLeftCol = -1;
+  let tmpAdded = 0;
+  left.forEach((it, idx) => {
+    if (it.comma && it.orig) lastVisibleLeftCol = idx;
+    else if (it.comma && it.isNew) {
+      const showNew = isShiftInteractive
+        ? (step.userCommaAfterDi !== null && step.userCommaAfterDi === it.diAfter)
+        : (step.newCommaPosA !== null);
+      if (showNew) lastVisibleLeftCol = idx;
+    } else if (it.added) {
+      if (tmpAdded < curAddedZeros) lastVisibleLeftCol = idx;
+      tmpAdded++;
+    } else if (!it.pad) {
+      lastVisibleLeftCol = idx;
+    }
+  });
+  let maxWorkDi = -1;
+  if (step.workRows) {
+    step.workRows.forEach(w => { if (w && w.endCol > maxWorkDi) maxWorkDi = w.endCol; });
+  }
+  if (step.stepType === "bringdown" && step.bringDownCol !== undefined && step.bringDownCol > maxWorkDi) {
+    maxWorkDi = step.bringDownCol;
+  }
+  if (maxWorkDi >= 0 && colOf[maxWorkDi] !== undefined && colOf[maxWorkDi] > lastVisibleLeftCol) {
+    lastVisibleLeftCol = colOf[maxWorkDi];
+  }
+  const barCol = Math.max(0, lastVisibleLeftCol + 1);
+  const curRightCols = Math.max(
+    step.origB.length,
+    step.quotientChars ? step.quotientChars.length : 0,
+    2
+  );
+  const totalCols = barCol + curRightCols;
+
+  const DIG = 0.86, COM = 0.46;
+  const dynTpl = [];
+  let currentUnits = 0;
+  for (let c = 0; c < totalCols; c++) {
+    let u = DIG;
+    if (c < barCol) {
+      u = (left[c] && left[c].comma) ? COM : DIG;
+    } else {
+      const r = c - barCol;
+      const isRightComma = r < RC ? L.rightComma[r] : false;
+      u = isRightComma ? COM : DIG;
+    }
+    dynTpl.push(`calc(var(--cell)*${u})`);
+    currentUnits += u;
+  }
+  grid.style.gridTemplateColumns = dynTpl.join(" ");
+  grid.dataset.activeUnits = (currentUnits + 0.5).toFixed(2);
+  grid.dataset.activeRows = Math.max(2, (step.workRows ? step.workRows.length : 0) + 1);
+
+  for (let c = 0; c < barCol; c++) {
+    const it = left[c];
+    if (it.comma && it.orig) {
+      if (isShiftInteractive) {
+        const crossed = !!step.userCrossA;
+        const cell = mk("comma pickable" + (crossed ? " comma-crossed just-crossed" : ""), ",");
+        cell.tabIndex = 0; cell.setAttribute("role", "button"); cell.setAttribute("aria-label", "Gạch dấu phẩy ở số bị chia");
+        const toggleA = () => {
+          step.userCrossA = !step.userCrossA;
+          if (!step.userCrossA) { step.userCommaAfterDi = null; step.userAddedZeros = 0; }
+          renderGrid(step); renderDock(); fitGrid();
+        };
+        cell.addEventListener("click", toggleA);
+        cell.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleA(); } });
+      } else {
+        const justCrossed = step.kind === "shift" && step.crossedCommaA && !step._animA;
+        if (justCrossed) step._animA = true;
+        mk("comma" + (step.crossedCommaA ? " comma-crossed" + (justCrossed ? " just-crossed" : "") : ""), ",");
+      }
+    } else if (it.comma) {
+      const showNew = isShiftInteractive
+        ? (step.userCommaAfterDi !== null && step.userCommaAfterDi === it.diAfter)
+        : (step.newCommaPosA !== null);
+      const justPlaced = showNew && step.kind === "shift" && !step._animNew;
+      if (justPlaced) step._animNew = true;
+      mk(showNew ? "comma comma-new" + (justPlaced ? " just-placed" : "") : "comma", showNew ? "," : "");
+    } else if (it.added) {
+      const showZ = addedShown < curAddedZeros;
+      addedShown++;
+      const zCell = mk(showZ ? "zero-added" : "", showZ ? "0" : "");
+      if (isShiftInteractive && showZ) {
+        const canPlaceAfterZ = step.decA > 0 && step.userCrossA && step.userCrossB;
+        const hasAfterZ = step.userCommaAfterDi === it.di;
+        if (hasAfterZ) zCell.classList.add("comma-after");
+        zCell.classList.add("pickable");
+        zCell.tabIndex = 0; zCell.setAttribute("role", "button");
+        zCell.setAttribute("aria-label", canPlaceAfterZ ? "Đặt dấu phẩy sau chữ số 0 hoặc bấm bỏ chữ số 0" : "Bấm để bỏ bớt chữ số 0 vừa thêm");
+        const actZ = () => {
+          if (canPlaceAfterZ) {
+            if (step.userCommaAfterDi === it.di) {
+              step.userCommaAfterDi = null;
+              step.userAddedZeros = Math.max(0, (step.userAddedZeros || 0) - 1);
+            } else {
+              step.userCommaAfterDi = it.di;
+            }
+          } else {
+            step.userAddedZeros = Math.max(0, (step.userAddedZeros || 0) - 1);
+          }
+          renderGrid(step); renderDock(); fitGrid();
+        };
+        zCell.addEventListener("click", actZ);
+        zCell.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); actZ(); } });
+      }
+    } else if (isShiftInteractive && !it.pad) {
+      const canPlaceComma = step.decA > 0 && step.userCrossA && step.userCrossB && it.di >= step.intDigitsA;
+      const hasCommaHere = step.userCommaAfterDi === it.di;
+      const dCell = mk((canPlaceComma ? "pickable" : "") + (hasCommaHere ? " comma-after" : ""), it.ch);
+      if (canPlaceComma) {
+        dCell.tabIndex = 0; dCell.setAttribute("role", "button");
+        dCell.setAttribute("aria-label", "Đặt dấu phẩy sau chữ số " + it.ch);
+        const placeC = () => {
+          step.userCommaAfterDi = (step.userCommaAfterDi === it.di) ? null : it.di;
+          renderGrid(step); renderDock(); fitGrid();
+        };
+        dCell.addEventListener("click", placeC);
+        dCell.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); placeC(); } });
+      }
+    } else if (!it.pad && zeroCell(step, "A", it.di, step.origA.length, it.ch)) {}
+    else if (step.stepType === "pick" && !step.solved && S.mode === "practice" && !it.added && !it.pad) {
+      const sel = step.sel !== undefined && it.di <= step.sel;
+      const cell = mk("pickable" + (sel ? " hl-dividend" : ""), it.ch);
+      cell.tabIndex = 0; cell.setAttribute("role", "button"); cell.setAttribute("aria-label", "Chọn đến chữ số " + it.ch);
+      const choose = () => { step.sel = it.di; renderGrid(step); };
+      cell.addEventListener("click", choose);
+      cell.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(); } });
+    }
+    else mk(step.activeDividendDigits.includes(it.di) ? "hl-dividend" : "", it.ch);
+  }
+
+  const divCh = step.origB.split("");
+  for (let c = barCol; c < totalCols; c++) {
+    const r = c - barCol;
+    const ch = r < RC ? divCh[r] : undefined;
+    if (r < RC) {
+      if (ch === "," && isShiftInteractive) {
+        const crossedB = !!step.userCrossB;
+        const dc = mk("bb" + (r === 0 ? " bl" : "") + " comma pickable" + (crossedB ? " comma-crossed just-crossed" : ""), ",");
+        dc.tabIndex = 0; dc.setAttribute("role", "button"); dc.setAttribute("aria-label", "Gạch dấu phẩy ở số chia");
+        const toggleB = () => {
+          step.userCrossB = !step.userCrossB;
+          if (!step.userCrossB) { step.userCommaAfterDi = null; step.userAddedZeros = 0; }
+          renderGrid(step); renderDock(); fitGrid();
+        };
+        dc.addEventListener("click", toggleB);
+        dc.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleB(); } });
+      } else {
+        const crossedZeroB = ch && ch !== "," && zeroState(step, "B", r, divCh.length);
+        const justCrossedB = ch === "," && step.kind === "shift" && step.crossedCommaB && !step._animB;
+        if (justCrossedB) step._animB = true;
+        const dc = mk("bb" + (r === 0 ? " bl" : "") + (ch === "," ? " comma" + (step.crossedCommaB ? " comma-crossed" + (justCrossedB ? " just-crossed" : "") : "") : ""), ch || "");
+        if (crossedZeroB) decorateZero(dc, step, "B", r, divCh.length, crossedZeroB);
+        else if (ch && ch !== ",") dc.dataset.role = "divdigit";
+      }
+    } else {
+      mk("");
+    }
+  }
+
+  const unsolved = step.requiresInput && !step.solved;
+  const isBD = unsolved && step.stepType === "bringdown";
+  const owner = {}, bdOwner = {};
+  S.steps.forEach((s, k) => {
+    if (s.requiresRemainder && s.activeRemainderRowIdx >= 0) owner[s.activeRemainderRowIdx] = k;
+    if (s.stepType === "bringdown") bdOwner[s.bringDownRowIdx] = k;
+  });
+
+  for (let ri = 0; ri < L.rows; ri++) {
+    const w = step.workRows[ri];
+    const txt = new Array(totalCols).fill("");
+    const os = owner[ri] !== undefined ? S.steps[owner[ri]] : null;
+    const ownerUnsolved = os && !os.solved;
+    const bs = bdOwner[ri] !== undefined ? S.steps[bdOwner[ri]] : null;
+    const bdUnsolved = bs && !bs.solved;
+    const bdCol = (isBD && ri === step.bringDownRowIdx) ? colOf[step.bringDownCol] : -1;
+    let bdSpan = 1;
+    if (bdCol >= 0 && step.expectedBringDown && step.expectedBringDown.length > 1) {
+      const bdEnd = colOf[step.bringDownCol + step.expectedBringDown.length - 1];
+      if (bdEnd !== undefined) bdSpan = bdEnd - bdCol + 1;
+    }
+    const remRow = unsolved && !isBD && step.requiresRemainder && ri === step.activeRemainderRowIdx && w;
+    let remStart = -1, remSpan = 1;
+    if (remRow) {
+      const len = Math.max(1, step.expectedRemainder.length);
+      const end = colOf[w.endCol], start = colOf[w.endCol - len + 1];
+      if (end !== undefined) { remStart = start !== undefined ? start : end; remSpan = end - remStart + 1; }
+    }
+    if (w && !ownerUnsolved) {
+      const chars = w.text.split(""); let di = w.endCol;
+      const bdLen = bdUnsolved && bs.expectedBringDown ? bs.expectedBringDown.length : 1;
+      for (let k = chars.length - 1; k >= 0; k--) {
+        const cp = colOf[di];
+        if (cp !== undefined && !(bdUnsolved && di >= bs.bringDownCol && di < bs.bringDownCol + bdLen)) txt[cp] = chars[k];
+        di--;
+      }
+    }
+    let c = 0;
+    while (c < totalCols) {
+      const rIdx = c - barCol;
+      const isRightArea = ri === 0 && rIdx >= 0 && rIdx < RC;
+      const isBarLeft = (ri === 0 && c === barCol) ? "bl " : "";
+
+      if (c === bdCol) {
+        const cell = mk(isBarLeft);
+        if (bdSpan > 1) cell.style.gridColumn = `span ${bdSpan}`;
+        cell.appendChild(makeInput("bbox", "inBD", step.expectedBringDown ? step.expectedBringDown.length : 1, "Chữ số hạ xuống"));
+        c += bdSpan; continue;
+      }
+      if (remRow && c === remStart) {
+        const cell = mk(isBarLeft); cell.style.gridColumn = `span ${remSpan}`;
+        cell.appendChild(makeInput("rbox", "inR", step.expectedRemainder.length, "Số dư"));
+        c += remSpan; continue;
+      }
+      if (isRightArea) {
+        const qch = step.quotientChars[rIdx] || "";
+        const qAct = rIdx === step.activeQuotientIdx;
+        if (unsolved && !isBD && qAct && step.expectedChar) {
+          const cell = mk(isBarLeft); cell.appendChild(makeInput("qbox", "inQ", 1, "Chữ số thương"));
+        } else {
+          const qc = mk(isBarLeft + "q" + (qAct ? " hl-quotient" : ""), qch);
+          if (qAct && qch) qc.dataset.role = "qact";
+        }
+        c++; continue;
+      }
+      const hl = ri === step.activeRemainderRowIdx && txt[c] !== "";
+      mk(isBarLeft + "r" + (hl ? " hl-remainder" : ""), txt[c]);
+      c++;
+    }
+  }
+}
+
+// Khung Nháp: hiện ở bước "Tìm số dư" — học sinh tự nhập kết quả nhân ngược (trái->phải hoặc phải->trái) trước khi trừ
+function renderScratch(step) {
+  const sc = $("scratch");
+  if (step.stepType !== "remainder") {
+    stopAnim(); S.animStep = null; sc.className = "scratch"; sc.innerHTML = "";
+    fitGrid();
+    return;
+  }
+  const replay = S.animStep !== step;
+  if (!replay) stopAnim();
+  const pr = step.quotientDigit * step.divisorNum;
+  const prStr = String(pr);
+  const done = step.solved || S.mode === "present";
+  const w = Math.max(String(step.partial).length, prStr.length, String(step.expectedRemainder).length);
+  const renderAlignedRow = (str, extraCls = "") => {
+    const chars = String(str).padStart(w, " ").split("");
+    return `<div class="sc-drow ${extraCls}">${chars.map(ch => `<span class="sc-dcell">${ch === " " ? "\u00a0" : ch}</span>`).join("")}</div>`;
+  };
+  const mulSaved = step.userMul || "";
+  const formatSubStr = val => {
+    if (!val) return "?";
+    if (S.mulRtl) {
+      const remSlots = Math.max(0, prStr.length - val.length);
+      return "?".repeat(remSlots) + val;
+    }
+    return val;
+  };
+  const subRowHtml = done ? renderAlignedRow(prStr, "b") : renderAlignedRow(formatSubStr(mulSaved), "b");
+  const remLen = Math.max(1, String(step.expectedRemainder).length);
+  const remRowHtml = done
+    ? `<div class="sc-rem-row">${renderAlignedRow(step.expectedRemainder, "res")}<span class="sc-rem-lbl">(số dư)</span></div>`
+    : `<div class="sc-rem-row"><span class="sc-qbox" style="--rem-cols:${remLen}" title="Kết quả phép trừ chính là số dư ở ô xanh trên bảng chia">?</span><span class="sc-rem-lbl">(số dư)</span></div>`;
+  const dirLabel = S.mulRtl ? "👈 Hàng đơn vị → Hàng cao" : "👉 Hàng cao → Hàng đơn vị";
+  const mulRightHtml = done
+    ? `<span class="m-op"> = ${pr}</span>`
+    : `<span class="m-op"> = </span><input id="inMul" class="sc-inbox ${S.mulRtl ? "rtl-mode" : "ltr-mode"}" maxlength="${Math.max(2, prStr.length + 1)}" placeholder="${S.mulRtl ? "←" : "→"}" autocomplete="off" aria-label="Kết quả phép nhân ngược" value="${mulSaved}" />`;
+
+  sc.innerHTML =
+    `<div><div class="sc-head"><div class="sc-title">✏️ Nháp</div>` +
+    (done ? "" : `<button type="button" class="sc-dir-btn" id="btnMulDir" title="Đổi chiều viết kết quả phép nhân">${dirLabel}</button>`) +
+    `</div><div class="sc-mul"><span class="m-q">${step.quotientDigit}</span><span class="m-op"> × </span>` +
+    String(step.divisorNum).split("").map(c => `<span class="m-d">${c}</span>`).join("") +
+    mulRightHtml + `</div></div>` +
+    `<div class="sc-sub"><span class="op">−</span><div class="sc-nums" id="scNums">` +
+    `${renderAlignedRow(step.partial)}<div id="scSubBWrap">${subRowHtml}</div>` +
+    `${remRowHtml}</div></div>`;
+  sc.className = "scratch show";
+  fitGrid();
+  const updateSubB = val => {
+    const wrap = $("scSubBWrap");
+    if (wrap) wrap.innerHTML = renderAlignedRow(formatSubStr(val), "b");
+  };
+
+  const dirBtn = $("btnMulDir");
+  if (dirBtn) {
+    dirBtn.addEventListener("click", () => {
+      S.mulRtl = !S.mulRtl;
+      step.userMul = "";
+      renderScratch(step);
+      const m = $("inMul");
+      if (m) { lastInput = m; if (!isTouch) m.focus(); }
+    });
+  }
+
+  const mulInp = $("inMul");
+  if (mulInp) {
+    mulInp.inputMode = isTouch ? "none" : "numeric";
+    const verifyMulImmediate = () => {
+      const val = step.userMul || "";
+      if (!val) return;
+      if (val === prStr) {
+        mulInp.style.borderColor = "var(--ok)";
+        mulInp.style.background = "rgba(31, 157, 85, .25)";
+        setGuide("ok", `✅ Phép nhân đúng rồi (${step.quotientDigit} × ${step.divisorNum} = ${pr})!`, `Bây giờ em lấy ${step.partial} − ${pr} rồi viết số dư vào ô xanh trên bảng chia nhé.`);
+        if ($("inR")) { lastInput = $("inR"); if (!isTouch) $("inR").focus(); }
+      } else {
+        const prefixMismatch = !S.mulRtl && !prStr.startsWith(val);
+        const suffixMismatch = S.mulRtl && !prStr.endsWith(val);
+        if (val.length >= prStr.length || prefixMismatch || suffixMismatch) {
+          sBad();
+          shake(mulInp);
+          const posHint = S.mulRtl
+            ? `Chữ số ở hàng ${val.length === 1 ? "đơn vị" : val.length === 2 ? "chục" : "trăm"} chưa đúng.`
+            : `Chữ số đầu tiên từ hàng cao sang chưa đúng.`;
+          setGuide("bad", `Bước ${S.i + 1}: Tìm số dư — phép nhân chưa đúng`, `${posHint} Em tính lại ${step.quotientDigit} × ${step.divisorNum} trong khung Nháp nhé!`);
+          setTimeout(() => {
+            if ($("inMul") === mulInp && (step.userMul || "") === val) {
+              mulInp.value = "";
+              step.userMul = "";
+              updateSubB("");
+              lastInput = mulInp;
+              if (!isTouch) mulInp.focus();
+            }
+          }, 550);
+        }
+      }
+    };
+    mulInp.addEventListener("input", () => {
+      const prev = step.userMul || "";
+      const cleanDigits = mulInp.value.replace(/[^0-9]/g, "");
+      if (S.mulRtl) {
+        if (cleanDigits.length < prev.length) {
+          step.userMul = prev.slice(1);
+        } else if (cleanDigits.length > prev.length) {
+          let added = "";
+          if (cleanDigits.startsWith(prev)) added = cleanDigits.slice(prev.length);
+          else if (cleanDigits.endsWith(prev)) added = cleanDigits.slice(0, cleanDigits.length - prev.length);
+          else added = cleanDigits.slice(-1);
+          step.userMul = (added + prev).slice(-mulInp.maxLength);
+        } else {
+          step.userMul = cleanDigits;
+        }
+      } else {
+        step.userMul = cleanDigits;
+      }
+      mulInp.value = step.userMul;
+      if (S.mulRtl) {
+        try { mulInp.setSelectionRange(0, 0); } catch (e) {}
+      }
+      updateSubB(step.userMul);
+      verifyMulImmediate();
+    });
+    mulInp.addEventListener("focus", () => {
+      lastInput = mulInp;
+      if (S.mulRtl) {
+        try { mulInp.setSelectionRange(0, 0); } catch (e) {}
+      }
+    });
+    mulInp.addEventListener("keydown", e => {
+      if (e.key !== "Enter") return;
+      e.preventDefault(); e.stopPropagation();
+      if ((step.userMul || "") === prStr) {
+        if ($("inR")) $("inR").focus();
+        return;
+      }
+      if (step.userMul) {
+        sBad();
+        shake(mulInp);
+        setGuide("bad", `Bước ${S.i + 1}: Tìm số dư — phép nhân chưa đúng`, `Kết quả ${step.quotientDigit} × ${step.divisorNum} = ${step.userMul} chưa đúng. Em tính lại phép nhân nhé!`);
+        mulInp.value = "";
+        step.userMul = "";
+        updateSubB("");
+        return;
+      }
+      check();
+    });
+  }
+
+  if (replay) { S.animStep = step; animateCopy(step); }
+}
+
+let animTimers = [];
+function animateShift(step) {
+  stopAnim();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const grid = $("grid"), L = S.layout, cells = grid.children;
+  const iOrig = L.left.findIndex(it => it.comma && it.orig);
+  const iNew = L.left.findIndex(it => it.comma && it.isNew);
+  const addIdx = L.left.map((it, i) => it.added ? i : -1).filter(i => i >= 0);
+  const digIdx = L.left.map((it, i) => (!it.comma && !it.pad) ? i : -1).filter(i => i >= 0);
+  let lastVis = -1;
+  L.left.forEach((it, idx) => {
+    if ((it.comma && (it.orig || (it.isNew && step.newCommaPosA !== null))) || it.added || !it.pad) lastVis = idx;
+  });
+  const barCol = Math.max(0, lastVis + 1);
+  const divComma = [...step.origB].indexOf(",");
+  const cB = divComma >= 0 ? cells[barCol + divComma] : null;
+  const cA = iOrig >= 0 ? cells[iOrig] : null, cN = iNew >= 0 ? cells[iNew] : null;
+  const later = (ms, fn) => animTimers.push(setTimeout(fn, ms));
+  const pop = el => { el.classList.remove("fx-hide", "fx-pop"); void el.offsetWidth; el.classList.add("fx-pop"); };
+  if (cB) cB.classList.remove("comma-crossed");
+  if (cA) cA.classList.remove("comma-crossed");
+  if (cN) cN.classList.add("fx-hide");
+  addIdx.forEach(i => cells[i].classList.add("fx-hide"));
+  later(400, () => { if (cB) { cB.classList.add("comma-crossed"); pop(cB); } });
+  const decB = step.origB.split(",")[1].length;
+  if (!cA) {
+    addIdx.forEach((i, k) => later(950 + k * 420, () => pop(cells[i])));
+    return;
+  }
+  const ra = cA.getBoundingClientRect();
+  const clone = document.createElement("div"); clone.className = "fx fx-comma"; clone.textContent = ",";
+  Object.assign(clone.style, { left: ra.left + "px", top: ra.top + "px", width: ra.width + "px", height: ra.height + "px", fontSize: getComputedStyle(cA).fontSize });
+  const firstDig = digIdx.findIndex(i => i > iOrig);
+  const hopsOver = digIdx.slice(firstDig, firstDig + decB);
+  const cx0 = ra.left + ra.width / 2;
+  const targets = hopsOver.map((ci, k) => {
+    if (k === hopsOver.length - 1 && cN) { const r = cN.getBoundingClientRect(); return r.left + r.width / 2 - cx0; }
+    return cells[ci].getBoundingClientRect().right - cx0;
+  });
+  later(950, () => {
+    document.body.appendChild(clone);
+    cA.classList.add("comma-crossed"); pop(cA);
+    const hop = 480, h = ra.height * 0.55, frames = [{ transform: "translate(0,0)", offset: 0 }];
+    targets.forEach((x, k) => {
+      const prev = k ? targets[k - 1] : 0, n = targets.length;
+      frames.push({ transform: `translate(${(prev + x) / 2}px, ${-h}px)`, offset: (k + .5) / n });
+      frames.push({ transform: `translate(${x}px, 0)`, offset: (k + 1) / n });
+      const ci = hopsOver[k];
+      if (L.left[ci].added) later(hop * (k + 1) - 120, () => pop(cells[ci]));
+    });
+    try { clone.animate(frames, { duration: hop * targets.length, easing: "ease-in-out", fill: "forwards" }); } catch (e) {}
+    later(hop * targets.length + 50, () => {
+      clone.remove();
+      if (cN) pop(cN);
+    });
+  });
+}
+
+function stopAnim() {
+  animTimers.forEach(clearTimeout); animTimers = [];
+  document.querySelectorAll(".fx").forEach(e => e.remove());
+  document.querySelectorAll("#scratch .fx-hide").forEach(e => e.classList.remove("fx-hide"));
+}
+function animateCopy(step) {
+  stopAnim();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const sc = $("scratch");
+  const qCell = document.querySelector('#grid [data-role="qact"]');
+  let dCells = [...document.querySelectorAll('#grid [data-role="divdigit"]')];
+  const dStr = String(step.divisorNum);
+  dCells = dCells.slice(Math.max(0, dCells.length - dStr.length));
+  const qT = sc.querySelector(".m-q"), dT = [...sc.querySelectorAll(".m-d")];
+  if (!qCell || dCells.length !== dT.length) return;
+  const hideEls = [...sc.querySelectorAll(".sc-mul span, .sc-mul input, .sc-sub")];
+  hideEls.forEach(e => e.classList.add("fx-hide"));
+  const later = (ms, fn) => animTimers.push(setTimeout(fn, ms));
+  const add = (cls, r, html) => {
+    const e = document.createElement("div"); e.className = "fx " + cls; if (html !== undefined) e.textContent = html;
+    Object.assign(e.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+    document.body.appendChild(e); return e;
+  };
+  const union = els => { const rs = els.map(e => e.getBoundingClientRect());
+    const l = Math.min(...rs.map(r => r.left)), t = Math.min(...rs.map(r => r.top));
+    return { left: l, top: t, width: Math.max(...rs.map(r => r.right)) - l, height: Math.max(...rs.map(r => r.bottom)) - t }; };
+  const pad = 3, rq = qCell.getBoundingClientRect(), rd = union(dCells);
+  const grow = r => ({ left: r.left - pad, top: r.top - pad, width: r.width + 2 * pad, height: r.height + 2 * pad });
+  const boxQ = add("fx-box", grow(rq)), boxD = add("fx-box", grow(rd));
+  const cs = parseFloat(getComputedStyle(qCell).fontSize);
+  const times = add("fx-times", { left: rd.left + rd.width + 4, top: rd.top + rd.height / 2 - cs * .35, width: cs * .7, height: cs * .7 }, "×");
+  times.style.fontSize = cs * .55 + "px";
+  const clones = [[qCell, qT], ...dCells.map((c, k) => [c, dT[k]])].map(([src, dst]) => {
+    const r = src.getBoundingClientRect();
+    const e = add("fx-clone", r, src.textContent); e.style.fontSize = getComputedStyle(src).fontSize;
+    return { e, r, dst };
+  });
+  later(500, () => {
+    clones.forEach(({ e, r, dst }) => {
+      const t = dst.getBoundingClientRect();
+      const k = parseFloat(getComputedStyle(dst).fontSize) / parseFloat(e.style.fontSize);
+      e.style.transform = `translate(${t.left + t.width / 2 - (r.left + r.width / 2)}px, ${t.top + t.height / 2 - (r.top + r.height / 2)}px) scale(${k})`;
+      e.style.color = "#FFD23F";
+    });
+  });
+  later(1600, () => {
+    [boxQ, boxD, times].forEach(e => e.style.opacity = 0);
+    sc.querySelectorAll(".m-q, .m-d").forEach(e => e.classList.remove("fx-hide"));
+    clones.forEach(({ e }) => e.remove());
+  });
+  later(1850, () => sc.querySelectorAll(".m-op, .sc-mul input").forEach(e => e.classList.remove("fx-hide")));
+  later(2150, () => {
+    sc.querySelector(".sc-sub").classList.remove("fx-hide");
+    const mulInp = $("inMul");
+    if (mulInp && !isTouch) { lastInput = mulInp; mulInp.focus(); }
+  });
+  later(2500, () => { [boxQ, boxD, times].forEach(e => e.remove()); });
+}
+
+function zeroState(step, which, di, len) {
+  const cs = S.steps.find(s => s.kind === "cancel"); if (!cs) return false;
+  const z = which === "A" ? cs.za : cs.zb;
+  if (di < len - z) return false;
+  if (step === cs && !step.solved && S.mode === "practice") return "tap";
+  return (step.cancelZeros && di >= len - step.cancelZeros) ? "x" : false;
+}
+function decorateZero(cell, step, which, di, len, state) {
+  const count = len - di, sel = which === "A" ? (step.selA || 0) : (step.selB || 0);
+  const isCrossed = state === "x" || (state === "tap" && count <= sel);
+  cell.classList.toggle("zero-crossed", isCrossed);
+  cell.classList.toggle("just-crossed", state === "tap" && isCrossed);
+  if (state !== "tap") return;
+  cell.classList.add("pickable"); cell.tabIndex = 0; cell.setAttribute("role", "button");
+  cell.setAttribute("aria-label", "Gạch chữ số 0");
+  const tap = () => { const k = which === "A" ? "selA" : "selB"; step[k] = (step[k] || 0) === count ? count - 1 : count; renderGrid(step); };
+  cell.addEventListener("click", tap);
+  cell.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(); } });
+}
+function zeroCell(step, which, di, len, ch) {
+  const stt = zeroState(step, which, di, len); if (!stt) return false;
+  const grid = $("grid"), e = document.createElement("div"); e.className = "cell"; e.textContent = ch; grid.appendChild(e);
+  decorateZero(e, step, which, di, len, stt); return true;
+}
+
+function makeInput(cls, id, max, label) {
+  const inp = document.createElement("input");
+  inp.className = "ibox " + cls; inp.id = id; inp.maxLength = max; inp.autocomplete = "off";
+  inp.setAttribute("aria-label", label);
+  inp.inputMode = isTouch ? "none" : (id === "inQ" ? "text" : "numeric");
+  inp.addEventListener("input", () => {
+    inp.value = inp.value.replace(/\./g, ",").replace(id === "inQ" ? /[^0-9,]/g : /[^0-9]/g, "");
+    if (id === "inQ" && inp.value.length === 1 && $("inR")) $("inR").focus();
+  });
+  inp.addEventListener("focus", () => { lastInput = inp; });
+  inp.addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    e.preventDefault(); e.stopPropagation();
+    if (id === "inQ" && $("inR") && !$("inR").value) { $("inR").focus(); return; }
+    check();
+  });
+  return inp;
+}
+let lastInput = null;
+
+function fitGrid() {
+  const board = $("board"), grid = $("grid"), sc = $("scratch");
+  const BW = board.clientWidth, BH = board.clientHeight;
+  if (!BW || !BH) return;
+
+  // Cập nhật góc nghiêng và quỹ đạo đường chéo chính xác từ góc vuông trên phải xuống góc vuông dưới trái của nền bảng
+  const wm = board.querySelector(".board-watermark");
+  if (wm) {
+    const angleDeg = -Math.atan2(BH, BW) * 180 / Math.PI;
+    const wmW = wm.offsetWidth || 300;
+    const wmH = wm.offsetHeight || 36;
+    const startX = BW - wmW * 0.5 - 12;
+    const startY = 12;
+    const endX = -wmW * 0.5 + 12;
+    const endY = BH - wmH - 12;
+    if (wm.dataset.diagKey !== `${BW}x${BH}`) {
+      wm.dataset.diagKey = `${BW}x${BH}`;
+      if (wm._diagAnim) wm._diagAnim.cancel();
+      if (wm.animate) {
+        wm._diagAnim = wm.animate([
+          { transform: `translate(${startX}px, ${startY}px) rotate(${angleDeg}deg)`, opacity: 0, offset: 0 },
+          { opacity: 1, offset: 0.1 },
+          { opacity: 1, offset: 0.9 },
+          { transform: `translate(${endX}px, ${endY}px) rotate(${angleDeg}deg)`, opacity: 0, offset: 1 }
+        ], { duration: 15000, iterations: Infinity, easing: "linear" });
+      } else {
+        wm.style.transform = `translate(${(startX + endX) / 2}px, ${(startY + endY) / 2}px) rotate(${angleDeg}deg)`;
+      }
+    }
+  }
+
+  const activeRows = Math.max(2, parseFloat(grid.dataset.activeRows) || (+grid.dataset.rows || 2));
+  const activeUnits = Math.max(3.6, parseFloat(grid.dataset.activeUnits) || (+grid.dataset.units || 6));
+
+  const showScratch = sc.classList.contains("show");
+  const side = BW > BH * 1.1;
+  board.classList.toggle("side", side);
+  board.classList.toggle("below", !side);
+
+  let availW = BW - 20, availH = BH - 16;
+  if (showScratch) {
+    if (side) {
+      const scW = Math.min(Math.max(175, BW * 0.34), 275);
+      availW = BW - scW - 34;
+      sc.style.fontSize = Math.max(15, Math.min(scW / 6.8, BH / 5.5, 32)) + "px";
+    } else {
+      const scH = Math.min(Math.max(88, BH * 0.31), 138);
+      availH = BH - scH - 24;
+      sc.style.fontSize = Math.max(14, Math.min(scH / 4.1, BW / 11.5, 26)) + "px";
+    }
+  }
+  const cell = Math.floor(Math.max(18, Math.min(availW / activeUnits, availH / activeRows, 114)));
+  if (grid.style.getPropertyValue("--cell") !== cell + "px") {
+    grid.style.setProperty("--cell", cell + "px");
+  }
+}
+if (window.ResizeObserver) new ResizeObserver(fitGrid).observe(document.getElementById("board"));
+addEventListener("resize", fitGrid);
+
+/* =====================================================================
+   7. KIỂM TRA ĐÁP ÁN
+   ===================================================================== */
+function setGuide(kind, title, text) {
+  $("guide").className = "guide" + (kind ? " " + kind : "");
+  $("guideTitle").textContent = title;
+  $("guideText").textContent = text;
+}
+function shake(el) { if (!el) return; el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+
+function check() {
+  const step = S.steps[S.i];
+  if (S.mode !== "practice" || !step || !step.requiresInput || step.solved) return;
+  const t = `Bước ${S.i + 1}: ${step.title}`;
+  let ok = false, wrongBoxes = [], detail = "";
+
+  if (step.stepType === "cancel") {
+    const sa = step.selA || 0, sb = step.selB || 0, k = step.cancelK;
+    if (!sa && !sb) { setGuide("bad", t, "Em hãy bấm vào các chữ số 0 ở tận cùng để gạch nhé!"); return; }
+    ok = sa === k && sb === k;
+    if (!ok) {
+      detail = sa !== sb ? "Số chữ số 0 gạch ở số bị chia và ở số chia phải bằng nhau."
+        : `Mỗi số gạch được ${k} chữ số 0, em gạch thêm nhé.`;
+      step.selA = 0; step.selB = 0; renderGrid(step);
+    }
+  } else if (step.stepType === "shift") {
+    if (!step.userCrossB) {
+      setGuide("bad", t, `Em hãy bấm vào dấu phẩy ở số chia ${step.origB} để gạch dấu phẩy trước nhé!`);
+      return;
+    }
+    if (step.decA > 0 && !step.userCrossA) {
+      setGuide("bad", t, `Em hãy bấm vào dấu phẩy ở số bị chia ${step.origA} để gạch dấu phẩy trước nhé!`);
+      return;
+    }
+    const gotZ = step.userAddedZeros || 0;
+    const expZ = step.expectedAddedZeros || 0;
+    if (gotZ !== expZ) {
+      detail = gotZ < expZ
+        ? `Số chia có ${step.decB} chữ số ở phần thập phân. Cần viết thêm ${expZ} chữ số 0 vào bên phải số bị chia (em mới thêm ${gotZ} chữ số 0). Hãy bấm “➕ Viết thêm 0”.`
+        : `Em viết thừa chữ số 0 rồi (chỉ cần thêm ${expZ} chữ số 0). Bấm vào chữ số 0 thừa trên bảng để bỏ bớt nhé.`;
+      ok = false;
+    } else if (step.expectedAfterDi !== null) {
+      if (step.userCommaAfterDi === null || step.userCommaAfterDi === undefined) {
+        setGuide("bad", t, `Em đã gạch dấu phẩy rồi! Bây giờ hãy đếm sang phải ${step.decB} chữ số trên số bị chia và bấm vào chữ số đó để đặt dấu phẩy mới nhé.`);
+        return;
+      }
+      if (step.userCommaAfterDi !== step.expectedAfterDi) {
+        detail = `Vị trí dấu phẩy mới chưa đúng. Từ dấu phẩy cũ ở ${step.origA}, em đếm sang phải đúng ${step.decB} chữ số rồi bấm vào chữ số đó nhé.`;
+        step.userCommaAfterDi = null;
+        renderGrid(step);
+        ok = false;
+      } else {
+        ok = true;
+      }
+    } else {
+      if (step.userCommaAfterDi !== null && step.userCommaAfterDi !== undefined) {
+        detail = `Khi chuyển dấu phẩy sang phải ${step.decB} chữ số thì dấu phẩy ra tận cùng bên phải nên ta bỏ luôn dấu phẩy. Bấm lại vào chữ số đó để bỏ dấu phẩy thừa nhé.`;
+        ok = false;
+      } else {
+        ok = true;
+      }
+    }
+  } else if (step.stepType === "pick") {
+    if (step.sel === undefined) { setGuide("bad", t, "Em hãy bấm vào chữ số trên số bị chia để chọn số đầu tiên đem chia nhé!"); return; }
+    ok = step.sel === step.expectedPick;
+    if (!ok) {
+      const v = parseInt(step.digitsAll.slice(0, step.sel + 1), 10), d = step.divisorNum;
+      if (step.sel >= step.intLen) detail = "Lượt đầu chỉ lấy các chữ số ở phần nguyên thôi.";
+      else if (v < d) detail = `${v} bé hơn ${d} nên chưa chia được. Em lấy thêm chữ số nhé.`;
+      else detail = `${v} chia được cho ${d} nhưng em lấy nhiều chữ số quá. Hãy lấy ít chữ số nhất có thể.`;
+      step.sel = undefined; renderGrid(step);
+    }
+  } else if (step.stepType === "bringdown") {
+    const b = $("inBD"); const v = b.value.trim();
+    if (!v) { setGuide("bad", t, "Em hãy nhập chữ số vào ô tím trước nhé!"); b.focus(); return; }
+    ok = v === step.expectedBringDown;
+    if (!ok) { wrongBoxes = [b]; detail = step.kind === "restore" ? `Chưa đúng. Lúc đầu em đã gạch ${step.expectedBringDown.length} chữ số 0 ở cả hai số nên cần viết lại ${step.expectedBringDown} vào bên phải số dư.` : "Chữ số hạ xuống chưa đúng."; }
+  } else if (step.stepType === "remainder") {
+    const mb = $("inMul"), rb = $("inR");
+    const pr = step.quotientDigit * step.divisorNum;
+    const vm = mb ? mb.value.trim() : String(pr);
+    const vr = rb.value.trim();
+    if (!vm) { setGuide("bad", t, `Em hãy nhập kết quả của phép nhân ngược ${step.quotientDigit} × ${step.divisorNum} vào ô trống trong khung Nháp trước nhé!`); mb.focus(); return; }
+    if (!vr) { setGuide("bad", t, "Em hãy nhập số dư vào ô xanh trên bảng chia nữa nhé!"); rb.focus(); return; }
+    const mOk = parseInt(vm, 10) === pr;
+    const vn = parseInt(vr, 10);
+    const rOk = String(vn) === step.expectedRemainder;
+    ok = mOk && rOk;
+    if (!mOk && mb) wrongBoxes.push(mb);
+    if (!rOk) wrongBoxes.push(rb);
+    if (!mOk && !rOk) {
+      detail = `Kết quả nhân ngược ${step.quotientDigit} × ${step.divisorNum} chưa đúng nên số dư cũng chưa đúng. Em tính lại phép nhân ở khung Nháp trước nhé.`;
+    } else if (!mOk) {
+      detail = `Kết quả phép nhân ${step.quotientDigit} × ${step.divisorNum} trong khung Nháp chưa đúng. Em nhân lại nhé.`;
+    } else if (!rOk) {
+      detail = `Phép nhân ${step.quotientDigit} × ${step.divisorNum} = ${pr} đúng rồi! Bây giờ em lấy ${step.partial} − ${pr} để tìm số dư nhé.`;
+      if (!isNaN(vn) && vn >= step.divisorNum) detail += ` (Nhớ: số dư phải bé hơn ${step.divisorNum}.)`;
+    }
+  } else {
+    const qb = $("inQ"), rb = $("inR");
+    let vq = qb.value.trim(); if (vq === ".") vq = ",";
+    if (!vq) { setGuide("bad", t, step.expectedChar === "," ? "Em hãy bấm nút “,” để viết dấu phẩy vào thương nhé!" : "Em hãy nhập chữ số thương vào ô vàng trước nhé!"); qb.focus(); return; }
+    let vr = "";
+    if (step.requiresRemainder) { vr = rb.value.trim(); if (!vr) { setGuide("bad", t, "Em hãy nhập số dư vào ô xanh nữa nhé!"); rb.focus(); return; } }
+    const qOk = vq === step.expectedChar;
+    const rOk = !step.requiresRemainder || String(parseInt(vr, 10)) === step.expectedRemainder;
+    ok = qOk && rOk;
+    if (!qOk) wrongBoxes.push(qb);
+    if (!rOk) wrongBoxes.push(rb);
+    detail = !qOk && !rOk ? "Cả chữ số thương và số dư đều chưa đúng." : !qOk ? "Chữ số thương chưa đúng (số dư đúng rồi)." : "Thương đúng rồi, nhưng số dư chưa đúng.";
+    if (!qOk && step.stepType === "quotient") {
+      detail = "Chữ số thương chưa đúng.";
+      const d = step.divisorNum, qn = parseInt(vq, 10), p = step.partial;
+      if (!isNaN(qn) && qn * d > p) detail += ` ${qn} × ${d} = ${qn * d} lớn hơn ${p} rồi, thử số bé hơn.`;
+      else if (!isNaN(qn) && p - qn * d >= d) detail += ` ${p} − ${qn * d} = ${p - qn * d} vẫn ≥ ${d}, thử số lớn hơn.`;
+    }
+  }
+
+  if (ok) {
+    step.solved = true;
+    S.turns++; if (step.attempts === 0) S.firstTry++;
+    updateStats();
+    const last = S.i === S.steps.length - 1;
+    if (last) { finish(); return; }
+    sOk();
+    burst(1, true);
+    render();
+    setGuide("ok", "✅ Đúng rồi! Giỏi lắm!", step.explain);
+    const cur = step;
+    const waitMs = step.kind === "shift" ? Math.max(2200, 1400 + step.origB.split(",")[1].length * 550) : 1300;
+    setTimeout(() => { if (S.steps[S.i] === cur && S.mode === "practice") { S.i++; render(); } }, waitMs);
+  } else {
+    step.attempts++;
+    sBad(); wrongBoxes.forEach(shake);
+    if (step.attempts < SO_LAN_THU) {
+      setGuide("bad", t + " — nhắc nhẹ", `${detail} Em bình tĩnh kiểm tra lại nhé (còn ${SO_LAN_THU - step.attempts} lần).`);
+    } else {
+      step.revealed = true;
+      setGuide("reveal", t + " — gợi ý", revealText(step));
+    }
+    $("tryPill").textContent = step.revealed ? "Đã gợi ý" : `Lần thử ${step.attempts + 1}/${SO_LAN_THU}`;
+    wrongBoxes.forEach(b => { b.value = ""; if (b.id === "inMul") { step.userMul = ""; const wrap = $("scSubBWrap"); if (wrap) { const w = Math.max(String(step.partial).length, String(step.quotientDigit * step.divisorNum).length, String(step.expectedRemainder).length); const cells = "?".padStart(w, " ").split("").map(ch => `<span class="sc-dcell">${ch === " " ? "\u00a0" : ch}</span>`).join(""); wrap.innerHTML = `<div class="sc-drow b">${cells}</div>`; } } });
+    { const fb = wrongBoxes[0] || $("inMul") || $("inQ") || $("inBD") || $("inR"); if (fb) { lastInput = fb; if (!isTouch) fb.focus(); } }
+  }
+}
+
+function revealText(step) {
+  if (step.stepType === "cancel") return `${step.explain} Em bấm gạch chữ số 0 ở tận cùng của mỗi số rồi bấm Kiểm tra.`;
+  if (step.stepType === "shift") {
+    const zPart = step.expectedAddedZeros > 0 ? `, bấm “➕ Viết thêm 0” đủ ${step.expectedAddedZeros} lần` : "";
+    const cPart = step.expectedAfterDi !== null ? `, rồi bấm vào chữ số thứ ${step.decB} sau dấu phẩy cũ để đặt dấu phẩy mới` : "";
+    return `${step.explain} Em bấm gạch dấu phẩy${zPart}${cPart} rồi bấm Kiểm tra.`;
+  }
+  if (step.kind === "restore") return `${step.explain} Em điền ${step.expectedBringDown} vào ô tím rồi bấm Kiểm tra.`;
+  if (step.stepType === "pick") return `${step.explain} Em bấm chọn đến chữ số cuối của ${step.partial} rồi bấm Kiểm tra.`;
+  if (step.stepType === "bringdown") return `Chữ số cần điền là ${step.expectedBringDown}. ${step.explain} Em điền ${step.expectedBringDown} vào ô tím rồi bấm Kiểm tra.`;
+  if (step.stepType === "remainder") return `${step.explain} Em điền ${step.quotientDigit * step.divisorNum} vào khung Nháp và ${step.expectedRemainder} vào ô xanh rồi bấm Kiểm tra.`;
+  if (step.stepType === "quotient") return `${step.explain} Em điền ${step.expectedChar} vào ô vàng rồi bấm Kiểm tra.`;
+  return `${step.explain} Em bấm nút “,” để viết dấu phẩy.`;
+}
+
+function finish() {
+  render();
+  if (!S.counted) { S.counted = true; S.done++; updateStats(); }
+  sWin(); burst(5); setTimeout(() => burst(4), 450); setTimeout(() => burst(5), 950);
+  const name = $("studentName").value.trim();
+  floatMsg("🏆 HOÀN THÀNH! 🎉");
+  setGuide("win", `🏆 Chúc mừng ${name || "em"} đã hoàn thành!`, resultText());
+  $("legend").classList.add("hidden");
+  renderDock();
+}
+function resultText() {
+  const eq = `${S.a} : ${S.b} = ${S.finalQ}`;
+  if (S.grade === 4) return S.finalR === 0 ? `${eq} (phép chia hết).` : `${eq} (dư ${S.finalR}).`;
+  if (S.finalR === 0) return `${eq}.`;
+  return `${S.a} : ${S.b}: thương tính đến đây là ${S.finalQ}. Phép chia chưa hết (vẫn còn dư) nên dừng lại sau ${SO_CHU_SO_TP_THEM_TOI_DA} lần thêm chữ số 0.`;
+}
+function updateStats() {
+  $("statDone").textContent = S.done;
+  $("statFirst").textContent = S.turns ? Math.round(S.firstTry / S.turns * 100) + "%" : "–";
+}
+
+/* =====================================================================
+   8. HIỂN THỊ & ĐIỀU HƯỚNG
+   ===================================================================== */
+function startIndex() {
+  const firstReq = S.steps.findIndex(s => s.requiresInput);
+  return firstReq >= 0 ? firstReq : 0;
+}
+function allSolved() { return S.steps.every(s => !s.requiresInput || s.solved); }
+
+function render() {
+  const n = S.steps.length; if (!n) return;
+  const step = S.steps[S.i];
+  $("eqTag").textContent = `${step.origA} : ${step.origB}`;
+  $("stepPill").textContent = `Bước ${S.i + 1}/${n}`;
+  $("progressFill").style.width = Math.round((S.i + 1) / n * 100) + "%";
+  renderGrid(step);
+  renderScratch(step);
+  fitGrid();
+  if (step.kind === "shift" && (S.mode === "present" || step.solved)) {
+    if (S.shiftAnimStep !== step) { S.shiftAnimStep = step; animateShift(step); }
+  } else S.shiftAnimStep = null;
+
+  const practice = S.mode === "practice";
+  const active = practice && step.requiresInput && !step.solved;
+  $("tryPill").classList.toggle("hidden", !active);
+  if (active) $("tryPill").textContent = step.revealed ? "Đã gợi ý" : `Lần thử ${step.attempts + 1}/${SO_LAN_THU}`;
+  $("legend").classList.toggle("hidden", !active || step.stepType === "pick" || step.stepType === "cancel" || step.stepType === "shift");
+  $("btnSolution").classList.toggle("hidden", !practice);
+  $("btnRedo").innerHTML = practice ? '🔄<span class="lbl"> Làm lại</span>' : '⏮<span class="lbl"> Về bước 1</span>';
+  $("btnRedo").setAttribute("aria-label", practice ? "Làm lại" : "Về bước 1");
+
+  const t = `Bước ${S.i + 1}: ${step.title}`;
+  if (!practice) setGuide(S.i === n - 1 ? "win" : "", t, step.explain + (S.i === n - 1 ? " Kết quả: " + resultText() : ""));
+  else if (active) {
+    if (step.revealed) setGuide("reveal", t + " — gợi ý", revealText(step));
+    else setGuide("", t, step.hint);
+    setTimeout(() => { const f = $("inMul") || $("inQ") || $("inBD") || $("inR"); if (!f) return; lastInput = f;
+      const ae = document.activeElement, typingElsewhere = ae && ae.tagName === "INPUT" && !ae.classList.contains("ibox") && !ae.classList.contains("sc-inbox");
+      if (!isTouch && !typingElsewhere) f.focus(); }, 30);
+  } else if (S.i === n - 1 && allSolved()) {
+    setGuide("win", `🏆 Hoàn thành!`, resultText());
+  } else setGuide("", t, step.explain);
+  renderDock();
+}
+
+function renderDock() {
+  const dock = $("dock"); dock.innerHTML = "";
+  const step = S.steps[S.i]; const n = S.steps.length;
+  const btn = (html, cls, fn, dis) => { const b = document.createElement("button"); b.type = "button"; b.className = cls; b.innerHTML = html; b.disabled = !!dis; b.addEventListener("click", fn); dock.appendChild(b); return b; };
+
+  if (S.mode === "present") {
+    btn("⬅️ Bước trước", "btn nav", () => go(S.i - 1), S.i === 0);
+    btn("Bước sau ➡️", "btn cyan nav", () => go(S.i + 1), S.i === n - 1);
+    return;
+  }
+  if (S.i === n - 1 && allSolved()) {
+    btn("🎲 Làm phép mới", "btn gold nav", newSameType);
+    btn("📽️ Xem lại từng bước", "btn nav", () => setMode("present", 0));
+    return;
+  }
+  if (!step.requiresInput || step.solved) {
+    btn("⬅️", "btn", () => { S.i = Math.max(0, S.i - 1); render(); }, S.i === 0);
+    btn("Hiểu rồi, làm tiếp ➡️", "btn cyan nav", () => { S.i = Math.min(n - 1, S.i + 1); render(); });
+    return;
+  }
+  if (step.stepType === "shift") {
+    const canAddZero = step.userCrossB && (step.decA === 0 || step.userCrossA);
+    const maxZ = S.layout.left.filter(it => it.added).length;
+    const curZ = step.userAddedZeros || 0;
+    if (maxZ > 0) {
+      btn("➕ Viết thêm 0", "btn cyan", () => {
+        if (!step.userCrossB || (step.decA > 0 && !step.userCrossA)) {
+          setGuide("bad", `Bước ${S.i + 1}: ${step.title}`, "Em hãy bấm gạch dấu phẩy ở số chia (và số bị chia nếu có) trước khi viết thêm 0 nhé!");
+          return;
+        }
+        if (curZ < maxZ) {
+          step.userAddedZeros = curZ + 1;
+          renderGrid(step); renderDock();
+        }
+      }, !canAddZero || curZ >= maxZ);
+    }
+    btn("✔️ Kiểm tra", "btn gold check", check);
+    return;
+  }
+  if (step.stepType === "pick" || step.stepType === "cancel") {
+    btn("✔️ Kiểm tra", "btn gold check", check);
+    return;
+  }
+  const keys = "0123456789,".split("");
+  keys.forEach(k => {
+    const b = btn(k, "key" + (k === "," ? " comma-key" : ""), () => press(k));
+    b.addEventListener("mousedown", e => e.preventDefault());
+    b.setAttribute("aria-label", k === "," ? "Dấu phẩy" : "Số " + k);
+  });
+  const del = btn("⌫", "key", () => press("del")); del.addEventListener("mousedown", e => e.preventDefault()); del.setAttribute("aria-label", "Xóa");
+  const ck = btn("✔️ Kiểm tra", "btn gold check", check); ck.addEventListener("mousedown", e => e.preventDefault());
+}
+
+function press(k) {
+  const isBox = el => el && (el.classList.contains("ibox") || el.classList.contains("sc-inbox"));
+  let inp = isBox(document.activeElement) ? document.activeElement : lastInput;
+  if (!inp || !document.body.contains(inp)) inp = $("inMul") || $("inQ") || $("inBD") || $("inR");
+  if (!inp) return;
+  if (k === "del") {
+    if (inp.id === "inMul" && S.mulRtl) {
+      const cur = S.steps[S.i]?.userMul || inp.value;
+      const next = cur.slice(1);
+      if (S.steps[S.i]) S.steps[S.i].userMul = next;
+      inp.value = next;
+    } else {
+      inp.value = inp.value.slice(0, -1);
+    }
+  } else {
+    if (k === "," && inp.id !== "inQ") { const q = $("inQ"); if (!q) return; inp = q; }
+    if (inp.maxLength === 1) inp.value = k;
+    else if (inp.value.length < inp.maxLength) {
+      if (inp.id === "inMul" && S.mulRtl) {
+        const cur = S.steps[S.i]?.userMul || inp.value;
+        const next = k + cur;
+        if (S.steps[S.i]) S.steps[S.i].userMul = next;
+        inp.value = next;
+      } else {
+        inp.value += k;
+      }
+    }
+  }
+  lastInput = inp;
+  if (inp.id === "inMul") {
+    const step = S.steps[S.i];
+    if (step) {
+      step.userMul = inp.value;
+      const wrap = $("scSubBWrap");
+      const pr = step.quotientDigit * step.divisorNum;
+      const prStr = String(pr);
+      const w = Math.max(String(step.partial).length, prStr.length, String(step.expectedRemainder).length);
+      const renderAlignedB = v => {
+        const s = !v ? "?" : (S.mulRtl ? "?".repeat(Math.max(0, prStr.length - v.length)) + v : v);
+        const cells = s.padStart(w, " ").split("").map(ch => `<span class="sc-dcell">${ch === " " ? "\u00a0" : ch}</span>`).join("");
+        return `<div class="sc-drow b">${cells}</div>`;
+      };
+      if (wrap) wrap.innerHTML = renderAlignedB(inp.value);
+      if (inp.value === prStr) {
+        inp.style.borderColor = "var(--ok)";
+        inp.style.background = "rgba(31, 157, 85, .25)";
+        setGuide("ok", `✅ Phép nhân đúng rồi (${step.quotientDigit} × ${step.divisorNum} = ${pr})!`, `Bây giờ em lấy ${step.partial} − ${pr} rồi viết số dư vào ô xanh trên bảng chia nhé.`);
+        if ($("inR")) { lastInput = $("inR"); if (!isTouch) $("inR").focus(); }
+      } else if (inp.value && (inp.value.length >= prStr.length || (!S.mulRtl && !prStr.startsWith(inp.value)) || (S.mulRtl && !prStr.endsWith(inp.value)))) {
+        sBad();
+        shake(inp);
+        const posHint = S.mulRtl
+          ? `Chữ số ở hàng ${inp.value.length === 1 ? "đơn vị" : inp.value.length === 2 ? "chục" : "trăm"} chưa đúng.`
+          : `Chữ số từ hàng cao sang chưa đúng.`;
+        setGuide("bad", `Bước ${S.i + 1}: Tìm số dư — phép nhân chưa đúng`, `${posHint} Em tính lại ${step.quotientDigit} × ${step.divisorNum} trong khung Nháp nhé!`);
+        const badVal = inp.value;
+        setTimeout(() => {
+          if ($("inMul") === inp && (step.userMul || "") === badVal) {
+            inp.value = "";
+            step.userMul = "";
+            if (wrap) wrap.innerHTML = renderAlignedB("");
+            lastInput = inp;
+            if (!isTouch) inp.focus();
+          }
+        }, 550);
+      }
+    }
+  } else {
+    inp.dispatchEvent(new Event("input"));
+  }
+  if (!isTouch) (isBox(document.activeElement) ? document.activeElement : inp).focus();
+  else if (inp.id === "inQ" && inp.value && $("inR")) lastInput = $("inR");
+}
+
+function go(i) {
+  if (S.mode !== "present") return;
+  S.i = Math.max(0, Math.min(S.steps.length - 1, i));
+  S.steps.forEach((s, k) => { if (s.requiresInput) s.solved = k <= S.i; });
+  render();
+}
+
+function setMode(m, at) {
+  S.mode = m;
+  $("modePractice").setAttribute("aria-pressed", m === "practice");
+  $("modePresent").setAttribute("aria-pressed", m === "present");
+  $("app").classList.toggle("present-mode", m === "present");
+  if (m === "present") { go(at === undefined ? 0 : at); }
+  else resetPractice();
+}
+
+function resetPractice() {
+  streak = 0;
+  S.steps.forEach(s => { if (s.requiresInput) { s.solved = false; s.attempts = 0; s.revealed = false; s.sel = undefined; s.selA = 0; s.selB = 0; s.userMul = ""; s.userCrossA = false; s.userCrossB = false; s.userAddedZeros = 0; s.userCommaAfterDi = null; } });
+  S.counted = false;
+  S.i = startIndex();
+  render();
+}
+
+function load(a, b) {
+  const v = validate(a, b, S.grade);
+  if (!v.ok) { $("errorAlert").textContent = "⚠️ " + v.msg; $("errorAlert").classList.remove("hidden"); return false; }
+  $("errorAlert").classList.add("hidden");
+  S.a = v.a; S.b = v.b;
+  $("inA").value = v.a; $("inB").value = v.b;
+  const r = buildSteps(v.a, v.b, S.grade);
+  S.steps = r.steps; S.finalQ = r.finalQ; S.finalR = r.finalR;
+  buildLayout();
+  if (S.mode === "present") go(0); else resetPractice();
+  return true;
+}
+
+function newSameType() {
+  if (!S.type) S.type = DANG_BAI[S.grade][DANG_BAI[S.grade].length - 1].id;
+  const p = makePair(S.type); load(p.a, p.b);
+}
+
+function renderTypes() {
+  const box = $("typeList"); box.innerHTML = "";
+  DANG_BAI[S.grade].forEach(t => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "type-btn"; b.setAttribute("aria-pressed", S.type === t.id);
+    b.innerHTML = `<span class="mark">${S.type === t.id ? "●" : "○"}</span><span>${t.ten}</span>`;
+    b.addEventListener("click", () => { S.type = t.id; renderTypes(); newSameType(); openSetup(false); });
+    box.appendChild(b);
+  });
+  $("inA").placeholder = S.grade === 4 ? "VD: 2548" : "VD: 125,4";
+  $("inB").placeholder = S.grade === 4 ? "VD: 12" : "VD: 1,2";
+}
+
+function setGrade(g) {
+  S.grade = g; S.type = null;
+  $("btnG4").setAttribute("aria-pressed", g === 4);
+  $("btnG5").setAttribute("aria-pressed", g === 5);
+  renderTypes(); renderRules();
+}
+
+function renderRules() {
+  $("rulesTitle").textContent = `📖 Ghi nhớ — Lớp ${S.grade}`;
+  $("rulesList").innerHTML = GHI_NHO[S.grade].map(x => `<li>${x}</li>`).join("");
+}
+
+/* =====================================================================
+   9. GẮN SỰ KIỆN
+   ===================================================================== */
+$("btnG4").onclick = () => { if (S.grade === 4) return; setGrade(4); S.type = "g4mix"; renderTypes(); newSameType(); };
+$("btnG5").onclick = () => { if (S.grade === 5) return; setGrade(5); S.type = "g5mix"; renderTypes(); newSameType(); };
+function openSetup(on) { $("setupPanel").classList.toggle("open", on); $("btnSetup").setAttribute("aria-expanded", on); }
+$("btnSetup").onclick = () => openSetup(!$("setupPanel").classList.contains("open"));
+$("btnCloseSetup").onclick = () => openSetup(false);
+$("btnOwn").onclick = () => { S.type = null; renderTypes(); if (load($("inA").value, $("inB").value)) openSetup(false); };
+[$("inA"), $("inB")].forEach(x => x.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("btnOwn").click(); } }));
+$("modePractice").onclick = () => S.mode !== "practice" && setMode("practice");
+$("modePresent").onclick = () => S.mode !== "present" && setMode("present", 0);
+$("btnSolution").onclick = () => setMode("present", 0);
+$("btnRedo").onclick = () => S.mode === "present" ? go(0) : resetPractice();
+$("btnRules").onclick = () => { renderRules(); const d = $("rulesDlg"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); };
+$("btnCloseRules").onclick = () => { const d = $("rulesDlg"); if (d.close) d.close(); else d.removeAttribute("open"); };
+$("btnSound").onclick = () => {
+  soundOn = !soundOn; $("btnSound").textContent = soundOn ? "🔊" : "🔇";
+  $("btnSound").setAttribute("aria-label", soundOn ? "Tắt âm thanh" : "Bật âm thanh");
+};
+$("btnFull").onclick = () => {
+  try {
+    if (document.fullscreenElement) {
+      if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    } else if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+  } catch (e) {}
+};
+document.addEventListener("keydown", e => {
+  if ($("rulesDlg").open) return;
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (S.mode === "present") {
+    if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); go(S.i + 1); }
+    if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(S.i - 1); }
+  } else if (e.key === "Enter" && tag !== "input" && tag !== "button") {
+    const st = S.steps[S.i];
+    if (st && (!st.requiresInput || st.solved) && S.i < S.steps.length - 1) { S.i++; render(); }
+  }
+});
+
+/* Khởi chạy */
+$("appTitle").textContent = TEN_APP;
+$("authorLine").textContent = TAC_GIA;
+document.title = TEN_APP.charAt(0) + TEN_APP.slice(1).toLowerCase() + " — " + TAC_GIA;
+setGrade(PHEP_MAC_DINH.lop);
+load(PHEP_MAC_DINH.a, PHEP_MAC_DINH.b);
+updateStats();
+</script>
+</body>
+</html>
